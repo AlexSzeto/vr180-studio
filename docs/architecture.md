@@ -16,6 +16,14 @@ VR180 Studio is an Express 5 server plus a build-free Preact client, carried ove
 - `server/features/<domain>/` — one folder per domain (router, service, repository, sanitizer, co-located tests). None exist yet.
 - Default port: `3180` (`server/config.default.json`).
 
+## External helpers (`tools/`)
+
+Non-Node helper programs the server drives as child processes. Each lives in its own folder with its build output (`bin/`, `obj/`) gitignored.
+
+- `tools/qoocam-driver/` is a .NET 8 console app using FlaUI (UIA3). It writes QooCam Studio projects from files and drives QooCam to export them, reporting JSON lines on stdout (`{event: step | project | progress | done | error, ...}`). Run it with `dotnet run --project tools/qoocam-driver -- convert …`. It needs the user's interactive, unlocked, unelevated desktop session and takes over the mouse while it runs. Findings and limits: `docs/research/qoocam-conversion-spike.md`.
+
+Research write-ups from spikes live in `docs/research/`.
+
 ## Data versioning
 
 Every persisted JSON file is a registered domain in `server/core/data-versions.mjs`'s `DATA_DOMAINS` with a `currentVersion`. On startup `migrateAll()` walks each domain's file from its stored `version` up to `currentVersion` using `scripts/migrate/<domain>/<N>-to-<M>.mjs`, writing a backup to `scripts/migrate/backups/` first. Only `config` is registered today (version 1).

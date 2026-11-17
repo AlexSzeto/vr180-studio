@@ -23,6 +23,7 @@ Turn several VR180 source videos into one YouTube-ready VR180 video with only tw
 ## Stories
 
 - [ ] `import-raw-clips.md` — Import Raw Clips
+- [ ] `qoocam-conversion-spike.md` — QooCam Conversion Spike
 - [ ] `qoocam-auto-convert.md` — QooCam Auto-Convert
 - [ ] `edit-confirm-screen.md` — Edit & Confirm Screen
 - [ ] `automated-render.md` — Automated Render
@@ -49,3 +50,4 @@ Turn several VR180 source videos into one YouTube-ready VR180 video with only tw
   - `F:\VR180 Quick Editor\vr180-quick-editor`: the Flask editor, trim/combine/inject scripts.
   - `F:\VR180 Raws`: QooCam macro, `sort.py`, vignette command.
   - `F:\VR180 Workspace`: 47 past projects.
+- **Camera independence (2026-11-16):** the app should not depend on the camera model. Raw QooCam conversion is optional, and the import step must accept already-converted VR180 files from any camera. Automated conversion is scoped by `qoocam-conversion-spike` (native UI Automation only). If that fails, conversion stays manual.

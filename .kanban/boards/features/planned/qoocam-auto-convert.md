@@ -24,6 +24,14 @@ Imported raw clips are converted to side-by-side equirectangular VR180 through Q
 
 ## Notes
 
-- QooCam Studio (`C:\Program Files (x86)\QooCamStudio`) has no CLI; only GUI batch export was found. Today this is `F:\VR180 Raws\QooCam Adjust.ahk`, an AutoHotkey macro that clicks screen coordinates, with `refined.txt` holding what look like per-clip calibration strings.
-- **First task is a feasibility spike** on scripting the QooCam window reliably (UI Automation instead of coordinates). If that is too brittle, fall back to our own fisheye-to-equirect conversion (ffmpeg v360 plus calibration), which is recorded as deferred on the feature card.
+- **Spike verdict (2026-11-16): automatable via the project-file route.** Full findings are in `docs/research/qoocam-conversion-spike.md`; regroom this card from it.
+  - The app writes the QooCam project itself: a `.kdproj` manifest plus per-clip `renderconfig/<clip>.json` carrying every setting.
+  - `tools/qoocam-driver` (.NET 8 + FlaUI) launches QooCam, opens the project, exports, and follows progress in QooCam's log. A proof-of-concept `convert` converted a 28.8 s raw clip end to end in 33.7 s.
+  - The settings panels themselves aren't reachable through UI Automation.
+- Key constraints carried into grooming:
+  - It needs the user's interactive, unlocked, unelevated session, and takes over the mouse and focus during each conversion.
+  - New projects only appear after a QooCam restart, so batch a whole import into one project.
+  - Quitting QooCam can crash it; never send the crash report.
+  - `convert` deletes the QooCam project it created after each run, whether it succeeds or fails, so QooCam's project list stays bounded.
+- Settings to expose in config: the table in the research doc (stabilization, convergence, stitching mode, aberration correction, color adjustments, noise reduction, wind noise) plus the export options (resolution, format, bitrate, audio).
 - Conversion runs through the job/progress infrastructure built in `automated-render`, or whichever story lands first builds it.

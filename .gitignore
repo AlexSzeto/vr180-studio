@@ -17,3 +17,7 @@ scripts/migrate/backups/
 # Local reference material (cloned repos for development research)
 scratch/
 reference/
+
+# .NET build output for tools/
+tools/*/bin/
+tools/*/obj/
