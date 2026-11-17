@@ -2,16 +2,16 @@
 version: 1
 id: 'qoocam-conversion-spike'
 boardId: 'features'
-status: 'in-progress'
+status: 'done'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T03:31:01.000Z'
-modified: '2026-11-17T04:15:41.854Z'
-completedAt: null
+modified: '2026-11-17T06:08:39.812Z'
+completedAt: '2026-11-17T06:08:39.000Z'
 labels: ['story']
 attachments: []
-order: 'a0V'
+order: 'a0'
 metadata:
   feature: 'quick-editor'
 ---
