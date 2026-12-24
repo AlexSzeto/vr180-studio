@@ -27,7 +27,7 @@ Turn several VR180 source videos into one YouTube-ready VR180 video with only tw
 - [x] `automated-render.md` — Automated Render
 - [x] `qoocam-auto-convert.md` — QooCam Auto-Convert
 - [x] `edit-confirm-screen.md` — Edit & Confirm Screen
-- [ ] `flat-clip-preview.md` — Flat Clip Preview
+- [x] `flat-clip-preview.md` — Flat Clip Preview
 
 ## Tickets
 

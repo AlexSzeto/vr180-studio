@@ -2,16 +2,16 @@
 version: 1
 id: 'flat-clip-preview'
 boardId: 'features'
-status: 'in-progress'
+status: 'done'
 priority: 'medium'
 assignee: null
 dueDate: null
 created: '2026-12-24T05:49:38.000Z'
-modified: '2026-12-24T05:53:41.025Z'
-completedAt: null
+modified: '2026-12-24T05:53:42.093Z'
+completedAt: '2026-12-24T05:53:42.000Z'
 labels: ['story']
 attachments: []
-order: 'a0V'
+order: 'a0VVVVVV'
 metadata:
   feature: 'quick-editor'
 ---
