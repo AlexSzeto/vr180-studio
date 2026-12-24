@@ -36,7 +36,7 @@ Previews are 1920-wide H.264 copies in `<project folder>/.previews/`, because th
 {
   "version": 1,
   "id": "<uuid>",
-  "name": "Egyptian Building",
+  "name": "Example Project",
   "date": "2025-09-07",
   "createdAt": "2026-11-17T06:40:00.000Z",
   "clips": [

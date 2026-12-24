@@ -24,7 +24,7 @@ QooCam must run **unelevated**. An instance started "as administrator" hides its
 
 ## How each step is automated
 
-1. **Write the project** while QooCam is **not running**. It scans `G:\OneDrive\Personal\kandao\qoocamstudio\` (its project root on this machine) only at startup.
+1. **Write the project** while QooCam is **not running**. It scans `<projects-root>\` (its project root on this machine) only at startup.
    - `<project-uuid>/<project-uuid>.kdproj`: the manifest, holding `projectName`, timestamps, `defaultItem`, `iconPath: ""` (no thumbnail is needed), and `vecItemData[]` with one `{displayName, uuid, vecFilePath: [[path]]}` per clip, using forward-slash paths.
    - `<project-uuid>/renderconfig/<clip-uuid>.json`: the clip's settings. It is cloned from a known-good renderconfig, with `start_frm_idx 0` and `end_frm_idx = frames − 1` (frames from `ffprobe`), and the settings below applied.
 2. **Launch** `QooCamStudio.exe` and wait for the `ProjectWidget` window.
@@ -89,7 +89,7 @@ A QooCam update can break:
 - **Object names**: a renamed widget surfaces as a `WaitFor` timeout naming the step, for example `export-dialog-timeout`.
 - **renderconfig keys and enum values**: wrong values would render silently with different settings. Mitigation: keep the template from the installed version, and re-run the settings diff after each QooCam update.
 - **Project scanning** (folder layout, `.kdproj` schema): this surfaces as `no-project-tile` or `wrong-project`.
-- **The project root** (`G:\OneDrive\…\kandao\qoocamstudio`) appears to be user-chosen and must be configurable.
+- **The project root** (`qoocam.projectsRoot`) appears to be user-chosen and must be configurable.
 
 Every step emits a JSON `error` event with a stable `code` and exits non-zero, so the server can show which step failed.
 

@@ -93,7 +93,7 @@ The user browses the file system (a hard drive, an SD card, or a camera mounted 
 {
   "version": 1,
   "id": "<uuid>",
-  "name": "Egyptian Building",
+  "name": "Example Project",
   "date": "2025-09-07",
   "createdAt": "2026-11-17T06:40:00.000Z",
   "clips": [
@@ -118,9 +118,9 @@ The user browses the file system (a hard drive, an SD card, or a camera mounted 
   "projects": [
     {
       "id": "<uuid>",
-      "name": "Egyptian Building",
+      "name": "Example Project",
       "date": "2025-09-07",
-      "folder": "F:\\VR180 Workspace\\2025-09-07 Egyptian Building",
+      "folder": "F:\\VR180 Workspace\\2025-09-07 Example Project",
       "createdAt": "…"
     }
   ]
@@ -139,7 +139,7 @@ With no side data at all, the reason is `no stereo/spherical metadata`.
 Fixtures, observed 2026-11-16:
 
 - **QooCam export** `…_qoocam.mp4`: hevc 7680×3840, `Stereo 3D` side by side, `Spherical Mapping` tiled equirectangular with bounds left 3840 / right 3839, and `format.tags.creation_time 2025-09-07T15:55:18Z`.
-- **2023 clip** `F:\VR180 Workspace\2023-01-07 Mammoth\*.mp4`: h264 4112×2056, the same two side-data entries (bounds 2057 / 2055).
+- **2023 clip** `F:\VR180 Workspace\<old project>\*.mp4`: h264 4112×2056, the same two side-data entries (bounds 2057 / 2055).
 - **Raw Q360** `F:\VR180 Raws\Source\Q360_*.MP4`: hevc 3840×7680 (two fisheyes stacked), no side data, no `creation_time`.
 
 ### Terms

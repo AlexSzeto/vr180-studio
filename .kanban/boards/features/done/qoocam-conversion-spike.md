@@ -116,7 +116,7 @@ Outcome: under UIA alone, the early exit applies. **The user chose to extend the
 
 ### Project-file route
 
-QooCam stores projects under `G:\OneDrive\Personal\kandao\qoocamstudio\<project-uuid>\` (a sample is copied in `scratch/qoocam-uia/kdp-sample/`):
+QooCam stores projects under `<projects-root>\<project-uuid>\` (a sample is copied in `scratch/qoocam-uia/kdp-sample/`):
 
 - `<project-uuid>.kdproj` is the JSON manifest: `projectName`, `createTime` / `lastModifyTime`, `defaultItem`, `iconPath` (a thumbnail `.jpg`), and `vecItemData[]` holding `{displayName, uuid, vecFilePath: [[path]]}` per clip.
 - `renderconfig/<clip-uuid>.json` holds the clip's render settings. Candidate keys: `stab_mode`, `use_visual_stab`, `parallax_adjust` (convergence?), `lens_cover_mode` / `use_lens_mask` / `use_shell_optimization` (Lens Protector?), `color_correction_on`, `use_color_adjust`, `color_adjust_params` (12 numbers, while the UI shows 10 sliders), `cur_LUT`, `stereo_mode` (2), `proj_mode` (3), `start_frm_idx` / `end_frm_idx`, `dst_width` / `dst_height`, and `rig_fn` (the calibration XML path).
@@ -208,7 +208,7 @@ The JSON shape passed to `convert --settings`. `qoocam-auto-convert` will later 
 - **QooCam Studio:** `C:\Program Files (x86)\QooCamStudio\QooCamStudio.exe`, a Qt 5.15.2 Widgets app (window class `Qt5152QWindowIcon`). No CLI flags were found in the binary. `config\config.json` has `"vr180": true`.
 - **Managed UIA probe**, with QooCam open and no clicks: `System.Windows.Automation` sees the top-level window (Win32 framework) but **0 descendants**, in both the control and raw views. Qt's UIA provider is compiled in (`platforms/qwindows.dll` contains `QWindowsUiaMainProvider`), so UIA3 may still see the widget tree. That is Phase 1's question. `inspect.exe` from the Windows SDK (`C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\`) is a useful manual cross-check.
 - **Logs:** `%APPDATA%\QooCamStudio\log\QooCamStudio\<date>\Client-*.log` record imported paths (`importwidget.cpp ... import medias: QVector("F:/...MP4")`) and encode progress (`WriterWorker:process ... Job finished: <frame>, Encode job queue size: <n>`).
-- **Lens calibration:** `%APPDATA%\QooCamStudio\calibration\QU9302606690\QU9302606690_refined.xml`. This is only relevant if a non-QooCam route is ever reconsidered.
+- **Lens calibration:** `%APPDATA%\QooCamStudio\calibration\<camera-serial>\<camera-serial>_refined.xml`. This is only relevant if a non-QooCam route is ever reconsidered.
 - **Raw source:** `F:\VR180 Raws\Source\Q360_YYYYMMDD_HHMMSS_000001.MP4`, about 147 Mb/s and about 300 MB per clip.
 - **Legacy macro** (`F:\VR180 Raws\QooCam Adjust.ahk`): screen-coordinate clicks for the old QooCam version's advanced settings, which no longer exist. It is superseded by "Required controls" above.
 - **Environment:** .NET SDK 8.0.428, Python 3.13 (no pywinauto), Node 24.18.
