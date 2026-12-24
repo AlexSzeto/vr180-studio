@@ -27,6 +27,7 @@ Turn several VR180 source videos into one YouTube-ready VR180 video with only tw
 - [x] `automated-render.md` — Automated Render
 - [x] `qoocam-auto-convert.md` — QooCam Auto-Convert
 - [x] `edit-confirm-screen.md` — Edit & Confirm Screen
+- [ ] `flat-clip-preview.md` — Flat Clip Preview
 
 ## Tickets
 
@@ -34,7 +35,7 @@ Turn several VR180 source videos into one YouTube-ready VR180 video with only tw
 
 - This rescopes and reimplements the original Quick Editor tools. They had a series of semi-manual steps between import and output that should have been automated from the start. Grooming should list those steps and make each one automatic or remove it.
 - The two manual steps above are the definition of done for this rollout. If a story adds a third hands-on step, it is out of scope or needs to be automated.
-- Later rollouts are out of scope here: in-browser spherical-to-flat projection, AI-generated background tracks, and ComfyUI upscaling and frame interpolation.
+- Later rollouts are out of scope here: AI-generated background tracks, and ComfyUI upscaling and frame interpolation.
 
 ### Grooming 2026-11-16
 
@@ -45,9 +46,10 @@ Turn several VR180 source videos into one YouTube-ready VR180 video with only tw
   - Split/merge-project actions. Projects are created per import instead.
   - Our own fisheye-to-equirect conversion. This is the fallback if the QooCam scripting spike fails.
   - YouTube upload.
-  - The later rollouts: flat projection, AI background tracks, ComfyUI.
+  - The later rollouts: AI background tracks, ComfyUI.
 - **Old sources for reference:**
   - `F:\VR180 Quick Editor\vr180-quick-editor`: the Flask editor, trim/combine/inject scripts.
   - `F:\VR180 Raws`: QooCam macro, `sort.py`, vignette command.
   - `F:\VR180 Workspace`: 47 past projects.
 - **Camera independence (2026-11-16):** the app should not depend on the camera model. Raw QooCam conversion is optional, and the import step must accept already-converted VR180 files from any camera. Automated conversion is scoped by `qoocam-conversion-spike` (native UI Automation only). If that fails, conversion stays manual.
+- **Flat preview brought in (2026-12-23):** at the user's request, `flat-clip-preview` moves from the later rollouts into this one.
