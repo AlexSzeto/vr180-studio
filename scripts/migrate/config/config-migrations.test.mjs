@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { migrate as addLibraryRoot } from './1-to-2.mjs'
 import { migrate as addRender } from './2-to-3.mjs'
 import { migrate as addQoocam } from './3-to-4.mjs'
+import { migrate as addTrimToMiddle } from './4-to-5.mjs'
 
 test('1 → 2 adds libraryRoot, keeps a set one, and is safe to repeat', () => {
   const once = addLibraryRoot({ serverPort: 3180 })
@@ -28,4 +29,11 @@ test('3 → 4 fills missing QooCam settings at every level, and is safe to repea
   expect(once.qoocam.settings.convergence).toBe(-1)
   expect(once.qoocam.settings.color).toMatchObject({ temp: 5, contrast: -10 })
   expect(addQoocam(structuredClone(once))).toEqual(once)
+})
+
+test('4 → 5 adds trimToMiddleSec, keeps a set one, and is safe to repeat', () => {
+  const once = addTrimToMiddle({ serverPort: 3180 })
+  expect(once).toEqual({ serverPort: 3180, trimToMiddleSec: 10 })
+  expect(addTrimToMiddle({ ...once })).toEqual(once)
+  expect(addTrimToMiddle({ trimToMiddleSec: 7 }).trimToMiddleSec).toBe(7)
 })

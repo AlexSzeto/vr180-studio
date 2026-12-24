@@ -24,9 +24,9 @@ Turn several VR180 source videos into one YouTube-ready VR180 video with only tw
 
 - [x] `qoocam-conversion-spike.md` — QooCam Conversion Spike
 - [x] `import-vr180-clips.md` — Import VR180 Clips
-- [x] `edit-confirm-screen.md` — Edit & Confirm Screen
 - [x] `automated-render.md` — Automated Render
 - [x] `qoocam-auto-convert.md` — QooCam Auto-Convert
+- [ ] `edit-confirm-screen.md` — Edit & Confirm Screen
 
 ## Tickets
 

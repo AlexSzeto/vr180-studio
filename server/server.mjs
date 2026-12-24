@@ -95,6 +95,7 @@ const projectsService = createProjectsService({
   media: mediaProbe,
   converter: qoocamConverter,
   getLibraryRoot: () => resolveLibraryRoot(config),
+  getTrimToMiddleSec: () => config.trimToMiddleSec,
 })
 const previewsService = createPreviewsService({
   projects: projectsService,

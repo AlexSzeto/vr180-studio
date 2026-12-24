@@ -11,6 +11,12 @@
       "description": "Folder new project folders are created in; empty means Videos/VR180 Studio in the user's home folder",
       "default": ""
     },
+    "trimToMiddleSec": {
+      "type": "number",
+      "minimum": 0.5,
+      "default": 10,
+      "description": "Seconds kept from the middle of a clip by Reset to Default Trim, and the length Use Fixed Length starts with"
+    },
     "render": {
       "type": "object",
       "default": {},

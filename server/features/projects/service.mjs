@@ -22,6 +22,7 @@ const PROBE_CONCURRENCY = 6
  * @param {{ tryProbe: (file: string) => Promise<Object> }} deps.media
  * @param {{ status: Function, convert: Function }} deps.converter - for QooCam raws
  * @param {() => string} deps.getLibraryRoot
+ * @param {() => number} deps.getTrimToMiddleSec - length of a clip's default trim
  */
 export function createProjectsService({
   repository,
@@ -29,6 +30,7 @@ export function createProjectsService({
   media,
   converter,
   getLibraryRoot,
+  getTrimToMiddleSec,
 }) {
   function findEntry(id) {
     const entry = repository.find(id)
@@ -91,7 +93,14 @@ export function createProjectsService({
       ...output,
       missing: !fs.existsSync(path.join(folder, output.file)),
     }))
-    return { ...project, folder, clips, outputs, edit: readEdit(project) }
+    return {
+      ...project,
+      folder,
+      clips,
+      outputs,
+      edit: readEdit(project),
+      trimToMiddleSec: getTrimToMiddleSec(),
+    }
   }
 
   /** Save the edit; see `applyEdit` for the checks. */

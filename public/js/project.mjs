@@ -164,6 +164,7 @@ function EditForm({ project, projectUrl, onRendered }) {
           row=${row}
           previewUrl=${`${projectUrl}/clips/${row.uid}/preview`}
           previewsMade=${previews.made}
+          trimToMiddleSec=${project.trimToMiddleSec}
           onChange=${changeRow}
         />
       `}

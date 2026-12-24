@@ -64,6 +64,7 @@ beforeEach(() => {
     media,
     converter,
     getLibraryRoot: () => library,
+    getTrimToMiddleSec: () => 7,
   })
   const previews = createPreviewsService({
     projects: service,

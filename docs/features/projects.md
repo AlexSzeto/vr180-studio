@@ -14,7 +14,11 @@ The project page is the edit screen. Each clip is a row in playing order:
 
 - The checkbox keeps or drops the clip. Dropped clips stay in the pool.
 - The arrows and the drag handle reorder.
-- Opening a row shows the preview, the trim slider (the preview jumps to the handle being moved), **Start here** / **End here** for the current playback position, and optional annotations: description, motion, family, notes.
+- Opening a row shows the preview and the trim slider; the preview jumps to the handle being moved.
+- **Trim Start to Playhead** / **Trim End to Playhead** use the current playback position.
+- **Reset to Default Trim** keeps the middle `trimToMiddleSec` seconds (`server/config.json`, default 10), or all of a shorter clip. **Center Trim** moves the current trim to the middle.
+- **Use Fixed Length** sets the trim to `trimToMiddleSec` from its start, then moves both ends together. At the edge of the clip the trim shortens, and keeps that shorter length. The switch is not saved.
+- **Additional Details** holds optional annotations: description, motion, family, notes.
 
 **Save** stores the edit, **Revert** returns to the last save, and the browser asks before leaving with unsaved changes. A trim must be at least 0.5 s (`server/features/projects/edit.mjs`).
 
