@@ -157,7 +157,7 @@ DismissButton.className = 'dismiss-button'
  * @param {Function} [props.onCancelled] - Callback when generation is cancelled
  * @param {Function} [props.onCancel] - Called when the user clicks the cancel (trash) button
  * @param {string} [props.defaultTitle] - Default page title to restore after completion
- * @param {Function} [props.onProgress] - Callback invoked with the raw generation percentage (0–100) on each progress event
+ * @param {Function} [props.onProgress] - Callback invoked with the raw generation percentage (0–100) and the event's whole `progress` object on each progress event
  * @param {Function} [props.onDismiss] - Callback when banner should be dismissed (required for provider pattern)
  * @param {boolean} [props.suppressTitle=false] - When true, skips all pageTitleManager update/reset calls
  *   (the caller owns document.title instead, e.g. AnyTale play mode's load-percentage title)
@@ -253,7 +253,7 @@ export function ProgressBanner({
               : null,
         }
       })
-      onProgressRef.current?.(data.progress.percentage)
+      onProgressRef.current?.(data.progress.percentage, data.progress)
     }
 
     const handleComplete = (data) => {

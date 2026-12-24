@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:34:44.517Z'
+modified: '2026-12-24T02:37:47.458Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -35,7 +35,7 @@ One screen where the user previews converted clips, keeps or drops each one, reo
 
 ### Phase 2 — The edit screen
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - Add `public/js/app-ui/forms.mjs` with `useFormRecord` and `formButtonStates`, per the Save/Revert pattern in `.claude/rules/client.md`, with tests.
   - Add `public/js/app-ui/clip-editor.mjs`: the preview video, a trim `RangeSlider`, **Start here** / **End here** buttons that take the video's current time, and the optional annotation fields.
   - Rework `public/js/project.mjs` into the edit screen: a `DynamicList` of clips with a keep toggle, drag and move buttons, the length of the final video, and Save / Revert. Leaving with unsaved changes warns.
@@ -51,6 +51,7 @@ One screen where the user previews converted clips, keeps or drops each one, reo
 - **Annotations describe the clip, not the edit**, so they live on the pool clip and survive re-edits.
 - **`end: null` means "to the end of the clip"**, so an untrimmed clip needs no probe to be stored.
 - **Previews are small copies.** The clips are 7680×3840 HEVC at about 140 Mb/s, which browsers seek badly or not at all. A 1920×960 H.264 copy with a keyframe every 15 frames scrubs smoothly, and encodes at about 140 fps on the user's GPU. The picture stays side-by-side; a flat view is a later rollout.
+- **`ProgressBanner`'s `onProgress` gained a second argument** (the whole progress object), an additive change to the shared library, so the page can show each preview as soon as it is ready.
 - **Editing does not wait for previews.** Trims can be typed while previews encode.
 - **No version bump for `project.json`.** Version 1 has only ever existed on this unreleased branch, and the sanitizer fills the new fields.
 

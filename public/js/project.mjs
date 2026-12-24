@@ -1,35 +1,161 @@
-// Project page — the clip pool of one project.
+// Project page — choose, order and trim the clips of one project.
 import { html } from 'htm/preact'
+import { useCallback, useEffect, useState } from 'preact/hooks'
+import { api, errorLines } from './app-ui/api.mjs'
 import { AppShell, mountPage } from './app-ui/app-shell.mjs'
-import { DataTable } from './app-ui/data-table.mjs'
-import {
-  formatDuration,
-  formatFps,
-  formatResolution,
-} from './app-ui/format.mjs'
+import { ClipEditor } from './app-ui/clip-editor.mjs'
+import { toEditBody, toRows, usedSeconds } from './app-ui/edit-clips.mjs'
+import { formatDuration } from './app-ui/format.mjs'
+import { formButtonStates, useFormRecord } from './app-ui/forms.mjs'
 import { useApi } from './app-ui/use-api.mjs'
-import { Panel } from './custom-ui/layout/panel.mjs'
+import { Button } from './custom-ui/io/button.mjs'
 import { Pill } from './custom-ui/io/pill.mjs'
+import { DynamicList } from './custom-ui/layout/dynamic-list.mjs'
+import { Panel } from './custom-ui/layout/panel.mjs'
 import { FormStatusPanel } from './custom-ui/msg/form-status-panel.mjs'
-import { Caption } from './custom-ui/themed-base.mjs'
+import { useProgress } from './custom-ui/msg/progress-context.mjs'
+import { showDialog } from './custom-ui/overlays/dialog.mjs'
+import {
+  Caption,
+  HorizontalEdgesLayout,
+  HorizontalLayout,
+  VerticalLayout,
+} from './custom-ui/themed-base.mjs'
 import { getQueryParam } from './custom-ui/util.mjs'
 
-const clipRow = ({ id, file, missing, probe }) => ({
-  key: id,
-  cells: missing
-    ? [file, html`<${Pill} color="danger">missing<//>`, '–', '–', '–']
-    : [
-        file,
-        formatDuration(probe.durationSec),
-        formatResolution(probe),
-        formatFps(probe.fps),
-        probe.codec ?? '–',
-      ],
-})
+/** Ask for missing previews; counts up as each one becomes ready. */
+function usePreviews(projectUrl) {
+  const progress = useProgress()
+  const [made, setMade] = useState(0)
+  const [error, setError] = useState(null)
+  useEffect(() => {
+    api(`${projectUrl}/previews`, { method: 'POST' })
+      .then(({ jobId }) => {
+        if (!jobId) return
+        progress.show(jobId, {
+          onProgress: (_percent, { currentValue }) => setMade(currentValue),
+          onComplete: () => setMade(Infinity),
+          onError: (data) => setError(data.error.message),
+          onCancel: () => api(`/api/jobs/${jobId}/cancel`, { method: 'POST' }),
+        })
+      })
+      .catch((err) => setError(err.message))
+  }, [projectUrl])
+  return { made, error }
+}
+
+const rowHeader = (row) => html`
+  <${HorizontalLayout} gap="small">
+    <span>${row.file}</span>
+    ${
+      row.missing
+        ? html`<${Pill} color="danger">missing<//>`
+        : html`<${Caption}>
+            ${formatDuration(usedSeconds(row), { tenths: true })} of${' '}
+            ${formatDuration(row.duration, { tenths: true })}
+          <//>`
+    }
+  <//>
+`
+
+function EditForm({ project, projectUrl }) {
+  const { form, setForm, dirty, markSaved, revert } = useFormRecord(
+    toRows(project),
+  )
+  const [errors, setErrors] = useState([])
+  const [saving, setSaving] = useState(false)
+  const previews = usePreviews(projectUrl)
+  const { saveEnabled, revertEnabled } = formButtonStates(true, dirty)
+
+  const changeRow = useCallback(
+    (changed) =>
+      setForm((rows) => rows.map((r) => (r.uid === changed.uid ? changed : r))),
+    [setForm],
+  )
+
+  const save = async () => {
+    setErrors([])
+    setSaving(true)
+    try {
+      await api(`${projectUrl}/edit`, {
+        method: 'PUT',
+        body: toEditBody(form),
+      })
+      markSaved(form)
+    } catch (error) {
+      setErrors(errorLines(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const confirmRevert = async () => {
+    const choice = await showDialog(
+      'Go back to the last saved edit?',
+      'Revert changes',
+      ['Revert', 'Cancel'],
+    )
+    if (choice === 'Revert') revert()
+  }
+
+  const kept = form.filter((row) => row.keep)
+  const length = kept.reduce((sum, row) => sum + usedSeconds(row), 0)
+  const messages = previews.error ? [previews.error, ...errors] : errors
+
+  return html`
+    <${DynamicList}
+      title="Clips"
+      items=${form}
+      onChange=${setForm}
+      hideAddItem=${true}
+      hideDelete=${true}
+      showMoveUpDownButtons=${true}
+      getTitle=${(row) => row.file}
+      getHeaderContent=${rowHeader}
+      getEnabled=${(row) => row.keep}
+      onToggleEnabled=${(row) => changeRow({ ...row, keep: !row.keep })}
+      renderItem=${(row) => html`
+        <${ClipEditor}
+          row=${row}
+          previewUrl=${`${projectUrl}/clips/${row.uid}/preview`}
+          previewsMade=${previews.made}
+          onChange=${changeRow}
+        />
+      `}
+    />
+    <${Panel} padding="large">
+      <${VerticalLayout} gap="medium">
+        <${FormStatusPanel} messages=${messages} />
+        <${HorizontalEdgesLayout}>
+          <${Caption}>
+            ${kept.length} of ${form.length} clips kept ·${' '}
+            ${formatDuration(length)} before crossfades
+          <//>
+          <${HorizontalLayout} gap="medium" justifyContent="flex-end">
+            <${Button}
+              icon="save"
+              color="primary"
+              loading=${saving}
+              disabled=${!saveEnabled}
+              onClick=${save}
+              >Save<//
+            >
+            <${Button}
+              icon="undo"
+              disabled=${!revertEnabled || saving}
+              onClick=${confirmRevert}
+              >Revert<//
+            >
+          <//>
+        <//>
+      <//>
+    <//>
+  `
+}
 
 function ProjectPage() {
-  const id = getQueryParam('id')
-  const { data: project, error } = useApi(`/api/projects/${id}`)
+  const projectUrl = `/api/projects/${getQueryParam('id')}`
+  const { data: project, error } = useApi(projectUrl)
 
   return html`
     <${AppShell} title=${project?.name ?? 'Project'}>
@@ -38,12 +164,7 @@ function ProjectPage() {
         project &&
         html`
           <${Caption}>${project.date} · ${project.folder}<//>
-          <${Panel} padding="large">
-            <${DataTable}
-              columns=${['Clip', 'Length', 'Resolution', 'fps', 'Codec']}
-              rows=${project.clips.map(clipRow)}
-            />
-          <//>
+          <${EditForm} project=${project} projectUrl=${projectUrl} />
         `
       }
     <//>

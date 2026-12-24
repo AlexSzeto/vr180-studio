@@ -8,6 +8,18 @@ A project is a dated folder of VR180 clips (the **clip pool**) plus the videos m
 2. A progress banner follows the copy; its trash button cancels it. A cancelled or failed import deletes the new folder and registers nothing. Source files are never changed.
 3. The project page (`/project?id=<id>`) opens when the copy finishes. The home page lists every project, newest first.
 
+## Editing
+
+The project page is the edit screen. Each clip is a row in playing order:
+
+- The checkbox keeps or drops the clip. Dropped clips stay in the pool.
+- The arrows and the drag handle reorder.
+- Opening a row shows the preview, the trim slider (the preview jumps to the handle being moved), **Start here** / **End here** for the current playback position, and optional annotations: description, motion, family, notes.
+
+**Save** stores the edit, **Revert** returns to the last save, and the browser asks before leaving with unsaved changes. A trim must be at least 0.5 s (`server/features/projects/edit.mjs`).
+
+Previews are 1920-wide H.264 copies in `<project folder>/.previews/`, because the 8K HEVC originals barely play or scrub in a browser. Opening the page starts a `preview` job for whatever is missing or older than its clip; the folder can be deleted at any time. Renders never use previews.
+
 ## Import job
 
 `POST /api/projects/import` re-checks every file, then runs one `import` job at a time (`server/features/projects/import-job.mjs`):
@@ -34,6 +46,6 @@ A project is a dated folder of VR180 clips (the **clip pool**) plus the videos m
 }
 ```
 
-`file` is relative to the folder; `sourcePath` is informational. Length, resolution, fps and codec are never stored: they are probed whenever the project is read (`server/features/media/probe.mjs`, cached by size and modified time).
+An edit entry's position is its place in the video, and `end: null` means the clip's end. A clip missing from `edit` counts as kept and untrimmed. `file` is relative to the folder; `sourcePath` is informational. Length, resolution, fps and codec are never stored: they are probed whenever the project is read (`server/features/media/probe.mjs`, cached by size and modified time).
 
 `server/database/projects-data.json` is only the registry of known folders: `{ version, projects: [{ id, name, date, folder, createdAt }] }`.
