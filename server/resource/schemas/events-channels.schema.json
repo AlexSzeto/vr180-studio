@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "events-channels.schema.json",
+  "title": "EventsChannelsRequest",
+  "description": "Body of POST /events/:connectionId/channels — channels to add to and remove from an open /events stream, and already-subscribed channels whose snapshot to write again.",
+  "type": "object",
+  "properties": {
+    "add": { "type": "array", "items": { "type": "string" } },
+    "remove": { "type": "array", "items": { "type": "string" } },
+    "resend": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}

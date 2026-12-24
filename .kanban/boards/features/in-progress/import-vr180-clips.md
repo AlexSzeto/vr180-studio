@@ -2,16 +2,16 @@
 version: 1
 id: 'import-vr180-clips'
 boardId: 'features'
-status: 'groomed'
+status: 'in-progress'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:20:00.000Z'
-modified: '2026-11-17T06:40:00.000Z'
+modified: '2026-12-24T02:25:14.409Z'
 completedAt: null
 labels: ['story']
 attachments: []
-order: 'a0'
+order: 'a0V'
 metadata:
   feature: 'quick-editor'
 ---
@@ -26,7 +26,7 @@ The user browses the file system (a hard drive, an SD card, or a camera mounted 
 
 ### Phase 1 — Job and SSE progress infrastructure
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - Port AnyTale's channel-based server-sent events (SSE) endpoint: copy `F:\AnyTale\server\features\events\router.mjs` (+ `router.test.mjs`) to `server/features/events/` and `F:\AnyTale\server\core\event-channels.mjs` to `server/core/`, plus any schema it loads from AnyTale's `server/resource/` into `server/resource/schemas/`. Strip AnyTale-specific channels and features, keeping only the generic connection, channel-join and publish mechanism plus a `progress:<jobId>` channel family. Mount the router in `server/server.mjs`. Verify: `curl -N http://localhost:3180/api/events` (or the ported path) holds the connection open and receives a keep-alive.
   - Port the client side: copy `F:\AnyTale\public\js\app-ui\event-hub.mjs` and `sse-manager.mjs` (+ their `.test.mjs` files) to `public/js/app-ui/`, removing AnyTale-specific event names. This resolves the dangling import in `public/js/custom-ui/msg/progress-context.mjs` (`../../app-ui/sse-manager.mjs`). Do **not** edit `progress-context.mjs` beyond what its existing import needs (custom-ui is frozen against rework). Verify: `npx vitest run` has no unresolved-import failure for `progress-context.mjs`.
   - Add a jobs domain `server/features/jobs/` (`service.mjs`, `router.mjs`, co-located tests). `createJobService({ publish })` returns `create({ type, title }) → job`, `progress(jobId, { step, current, total, bytesDone, bytesTotal })`, `complete(jobId, result)`, `fail(jobId, error)`, `cancel(jobId)`, `isCancelled(jobId)` and `listActive()`. Each change publishes on `progress:<jobId>` the event names `sse-manager.mjs` expects (progress / complete / error / cancelled). Jobs are in memory only. Router: `GET /api/jobs` lists active jobs; `POST /api/jobs/:id/cancel` requests cancellation. Tests assert the published event sequence for complete, fail and cancel, and that `listActive()` drops finished jobs.
