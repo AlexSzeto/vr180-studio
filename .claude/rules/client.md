@@ -115,6 +115,7 @@ description: when working on the client facing (i.e. /public) side of the websit
     - Reusable across pages or projects → `custom-ui/`; add a usage example to `test.html` and a render entry to `test.vitest.mjs`.
     - Page- or feature-specific → `app-ui/`.
   - **Custom UI Component Documentation**: Every new custom UI component added to `public/js/custom-ui/` must include usage examples in `public/js/custom-ui/test.html` to demonstrate its API and typical use cases.
+- **App building blocks** in `public/js/app-ui/`: `app-shell.mjs` (page frame), `api.mjs` (JSON calls that throw the server's message), `use-api.mjs` (load on mount), `data-table.mjs`, `file-browser.mjs` (clip picker), `format.mjs`, and `sse-manager.mjs` over `event-hub.mjs` (job progress; use it through `useProgress().show(jobId, …)`).
 - **File Structure**:
   - **Reusable Components**: Place generic, reusable UI components in `public/js/custom-ui/` (e.g., `io/`, `layout/`, `msg/`).
   - **App-Specific Logic**: Place application-specific components and logic in `public/js/app-ui/`.
@@ -131,7 +132,7 @@ description: when working on the client facing (i.e. /public) side of the websit
 - A future library system will supply the proper way to reset and re-sync the folder.
 - **Additive changes are permitted.** The hard dependency on `custom-ui/` as a live mirror has been removed, so new components and new props may be added. A future re-share reconciles the differences, which stays tractable only while changes are **additive** — reworking the behaviour of an existing component is still out of bounds, as is deleting anything. `lib-sync.mjs` remains untouched in both directions regardless.
 
-- **Navigation Registration**: A finished page must be reachable from the app's navigation in the same task that creates it. The navigation shell does not exist yet — the first story that adds a second page defines it and updates this rule. Never ship a finished page with no way to reach it.
+- **Navigation Registration**: A finished page must be reachable from the app's navigation in the same task that creates it. The navigation shell is `AppShell` in `public/js/app-ui/app-shell.mjs`, which every page wraps itself in (it supplies theming, toasts, tooltips and progress banners) and mounts with `mountPage`. Register a page by adding it to `NAV_ITEMS` there; a page that only makes sense for one record, such as `/project?id=`, is reached from its list instead. Never ship a finished page with no way to reach it.
   - **A page still in development must NOT be registered.** Some pages are built over several stories before they're usable. Such a page stays reachable only by its URL until it reaches the completeness its feature defines; registering it is part of the task that reaches that point.
   - Pages are static HTML in `public/`, served with `extensions: ['html']` and a 301 from `/x.html` to `/x`, so a new page needs **no route added to `server.mjs`** — create `public/<name>.html` plus its entry `public/js/<name>.mjs`.
 

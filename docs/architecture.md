@@ -13,7 +13,12 @@ VR180 Studio is an Express 5 server plus a build-free Preact client, carried ove
 
 - `server/server.mjs` — entry point: ensures `server/database/` and `server/logs/` exist, runs `migrateAll()`, loads config, serves `public/`, mounts feature routers, exposes `GET /status`.
 - `server/core/` — `paths.mjs` (all path constants), `config.mjs` (loads `config.json`, created from `config.default.json` on first run, sanitized against `server/resource/schemas/config.schema.json`), `logger.mjs`, `sanitizer.mjs` (Ajv `sanitize`/`validate`), `data-versions.mjs` + `migrator.mjs` (data versioning, below), `child-process.mjs` (the only allowed `child_process` import; defaults `windowsHide: true`).
-- `server/features/<domain>/` — one folder per domain (router, service, repository, sanitizer, co-located tests). None exist yet.
+- `server/features/<domain>/` — one folder per domain (router, service, repository, sanitizer, co-located tests):
+  - `events` — the single `/api/events` stream, over the channel registry in `server/core/event-channels.mjs`.
+  - `jobs` — long-running work with progress and cancellation. A feature calls `jobs.create()` then `jobs.run(job, worker)`; the worker honours `job.signal`.
+  - `media` — `ffprobe` wrapper and the VR180 check.
+  - `fs` — read-only folder listing for the clip picker.
+  - `projects` — the project registry, per-folder project files and the import job (`docs/features/projects.md`).
 - Default port: `3180` (`server/config.default.json`).
 
 ## External helpers (`tools/`)
@@ -26,7 +31,7 @@ Research write-ups from spikes live in `docs/research/`.
 
 ## Data versioning
 
-Every persisted JSON file is a registered domain in `server/core/data-versions.mjs`'s `DATA_DOMAINS` with a `currentVersion`. On startup `migrateAll()` walks each domain's file from its stored `version` up to `currentVersion` using `scripts/migrate/<domain>/<N>-to-<M>.mjs`, writing a backup to `scripts/migrate/backups/` first. Only `config` is registered today (version 1).
+Every persisted JSON file is a registered domain in `server/core/data-versions.mjs`'s `DATA_DOMAINS` with a `currentVersion`. On startup `migrateAll()` walks each domain's file from its stored `version` up to `currentVersion` using `scripts/migrate/<domain>/<N>-to-<M>.mjs`, writing a backup to `scripts/migrate/backups/` first. Registered today: `config` and `projects` (the registry). Each project folder's own `project.json` is not a registered domain: it is migrated when opened, by `scripts/migrate/project/`, after a copy to `project.json.bak`.
 
 ## Project management
 

@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:20:00.000Z'
-modified: '2026-12-24T02:29:28.869Z'
+modified: '2026-12-24T02:31:13.733Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -60,7 +60,7 @@ The user browses the file system (a hard drive, an SD card, or a camera mounted 
 
 ### Phase 4 — Projects list and project page
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - Home page (`public/index.html` / `public/js/app.mjs`): replace the scaffold caption with a **Projects** list (name, date, clip count, and a "folder missing" badge when `folderExists` is false) and an **Import clips** button linking to `/import`. With no projects, show an empty state pointing to Import.
   - Project page `public/project.html` + `public/js/project.mjs` (`/project?id=<id>`): the project name and date, the folder path, and a clip table (file name, length, resolution, fps, codec) using the live probe data. A missing clip shows a "missing" marker.
   - Import page progress: on `202`, wrap the page in `ProgressProvider` and call `show(jobId, { onComplete })` from `public/js/custom-ui/msg/progress-context.mjs` to display the banner. `onComplete` navigates to `/project?id=<projectId>`. A **Cancel** action calls `POST /api/jobs/:id/cancel`. Verify by importing the two `_qoocam.mp4` files from `F:\VR180 Studio\scratch\qoocam-uia\out` into a test project: the banner climbs, the project page opens, and the folder `F:\VR180 Workspace\2025-09-07 <name>\` holds both clips plus `project.json`. Then remove that test folder and its registry entry by hand.

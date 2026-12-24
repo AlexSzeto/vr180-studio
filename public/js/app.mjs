@@ -1,34 +1,65 @@
-// Main application entry point for VR180 Studio.
-import { render } from 'preact'
+// Home page — the projects list.
 import { html } from 'htm/preact'
-import { useEffect, useState } from 'preact/hooks'
-import { Page } from './custom-ui/layout/page.mjs'
+import { AppShell, goTo, mountPage } from './app-ui/app-shell.mjs'
+import { DataTable } from './app-ui/data-table.mjs'
+import { useApi } from './app-ui/use-api.mjs'
 import { Panel } from './custom-ui/layout/panel.mjs'
-import { Caption, H1, VerticalLayout } from './custom-ui/themed-base.mjs'
-import { currentTheme } from './custom-ui/theme.mjs'
+import { Button } from './custom-ui/io/button.mjs'
+import { Pill } from './custom-ui/io/pill.mjs'
+import { FormStatusPanel } from './custom-ui/msg/form-status-panel.mjs'
+import { Caption, VerticalLayout } from './custom-ui/themed-base.mjs'
 
-/**
- * Root application component.
- *
- * Subscribes to `currentTheme` so the whole tree re-renders on a theme switch,
- * per the project's theming convention.
- */
-function App() {
-  const [, setTheme] = useState(currentTheme.value)
-  useEffect(() => currentTheme.subscribe(setTheme), [])
+const projectRow = (project) => ({
+  key: project.id,
+  cells: [
+    project.folderExists
+      ? html`<a href=${`/project?id=${project.id}`}>${project.name}</a>`
+      : project.name,
+    project.date,
+    project.folderExists
+      ? project.clipCount
+      : html`<${Pill} color="danger">folder missing<//>`,
+  ],
+})
+
+function HomePage() {
+  const { data: projects, error } = useApi('/api/projects')
+  const newestFirst = [...(projects ?? [])].sort((a, b) =>
+    b.date.localeCompare(a.date),
+  )
 
   return html`
-    <${Page}>
-      <${Panel} padding="large">
-        <${VerticalLayout}>
-          <${H1}>VR180 Studio<//>
-          <${Caption}
-            >Project scaffold — features arrive through the kanban board.<//
-          >
-        <//>
-      <//>
+    <${AppShell} title="VR180 Studio">
+      <${FormStatusPanel} messages=${error ? [error] : []} />
+      ${
+        projects &&
+        html`
+          <${Panel} padding="large">
+            ${
+            newestFirst.length > 0
+              ? html`<${DataTable}
+                  columns=${['Project', 'Date', 'Clips']}
+                  rows=${newestFirst.map(projectRow)}
+                />`
+              : html`
+                  <${VerticalLayout} gap="medium">
+                    <${Caption}>No projects yet. Import clips to start one.<//>
+                    <div>
+                      <${Button}
+                        icon="plus"
+                        color="primary"
+                        onClick=${() => goTo('/import')}
+                        >Import clips<//
+                      >
+                    </div>
+                  <//>
+                `
+          }
+          <//>
+        `
+      }
     <//>
   `
 }
 
-render(html`<${App} />`, document.getElementById('app'))
+mountPage(HomePage)
