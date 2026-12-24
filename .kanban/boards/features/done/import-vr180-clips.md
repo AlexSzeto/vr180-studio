@@ -2,13 +2,13 @@
 version: 1
 id: 'import-vr180-clips'
 boardId: 'features'
-status: 'in-progress'
+status: 'done'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:20:00.000Z'
-modified: '2026-12-24T02:31:13.733Z'
-completedAt: null
+modified: '2026-12-24T02:31:14.796Z'
+completedAt: '2026-12-24T02:31:14.000Z'
 labels: ['story']
 attachments: []
 order: 'a0V'
