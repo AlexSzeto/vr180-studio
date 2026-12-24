@@ -17,23 +17,6 @@ const FINISHED_KEPT = 50
 /** Below this percentage a time-left estimate is too noisy to show. */
 const MIN_ESTIMATE_PERCENT = 5
 
-/** Thrown by a worker that stopped because its job was cancelled. */
-export class JobCancelledError extends Error {
-  constructor() {
-    super('Job cancelled')
-    this.name = 'JobCancelledError'
-  }
-}
-
-/** Reject work with a client-facing status, e.g. 409 while a job is running. */
-export class HttpError extends Error {
-  constructor(status, message, details) {
-    super(message)
-    this.status = status
-    this.details = details
-  }
-}
-
 /**
  * @param {object} deps
  * @param {(channel: string, event: string, data: *) => void} deps.publish

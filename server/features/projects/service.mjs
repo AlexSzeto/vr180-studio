@@ -1,0 +1,145 @@
+/**
+ * Projects: a dated folder of VR180 clips plus the videos made from them.
+ *
+ * @module features/projects/service
+ */
+import fs from 'fs'
+import path from 'path'
+import { HttpError } from '../../core/request-validation.mjs'
+import { log } from '../../core/logger.mjs'
+import { mapLimit } from '../fs/service.mjs'
+import { runImport, sanitizeFolderName } from './import-job.mjs'
+import { PROJECT_FILE } from './repository.mjs'
+
+const PROBE_CONCURRENCY = 6
+
+/**
+ * @param {object} deps
+ * @param {Object} deps.repository
+ * @param {Object} deps.jobs
+ * @param {{ tryProbe: (file: string) => Promise<Object> }} deps.media
+ * @param {() => string} deps.getLibraryRoot
+ */
+export function createProjectsService({
+  repository,
+  jobs,
+  media,
+  getLibraryRoot,
+}) {
+  function findEntry(id) {
+    const entry = repository.find(id)
+    if (!entry) throw new HttpError(404, 'Unknown project')
+    return entry
+  }
+
+  async function read(id) {
+    const { folder } = findEntry(id)
+    if (!fs.existsSync(path.join(folder, PROJECT_FILE)))
+      throw new HttpError(404, `Project folder not found: ${folder}`)
+    return { folder, project: await repository.readProjectFile(folder) }
+  }
+
+  /** Read, change and write one project file. `change` may return a result. */
+  async function update(id, change) {
+    const { folder, project } = await read(id)
+    const result = change(project)
+    repository.writeProjectFile(folder, project)
+    return result
+  }
+
+  async function list() {
+    return Promise.all(
+      repository.list().map(async (entry) => {
+        const folderExists = fs.existsSync(
+          path.join(entry.folder, PROJECT_FILE),
+        )
+        let clipCount = 0
+        if (folderExists) {
+          try {
+            const project = await repository.readProjectFile(entry.folder)
+            clipCount = project.clips.length
+          } catch (error) {
+            log('projects', 'warn', `${entry.folder}: ${error.message}`)
+          }
+        }
+        return { ...entry, folderExists, clipCount }
+      }),
+    )
+  }
+
+  /** The project file plus each clip's live properties, probed on demand. */
+  async function get(id) {
+    const { folder, project } = await read(id)
+    const clips = await mapLimit(
+      project.clips,
+      PROBE_CONCURRENCY,
+      async (clip) => {
+        const file = path.join(folder, clip.file)
+        const missing = !fs.existsSync(file)
+        return {
+          ...clip,
+          missing,
+          probe: missing ? null : await media.tryProbe(file),
+        }
+      },
+    )
+    return { ...project, folder, clips }
+  }
+
+  /** Absolute path of a clip's file. */
+  async function clipFile(projectId, clipId) {
+    const { folder, project } = await read(projectId)
+    const clip = project.clips.find((c) => c.id === clipId)
+    if (!clip) throw new HttpError(404, 'Unknown clip')
+    const file = path.join(folder, clip.file)
+    if (!fs.existsSync(file)) throw new HttpError(404, 'Clip file is missing')
+    return file
+  }
+
+  /**
+   * Check the files and start copying them into a new project.
+   * @returns {Promise<string>} the job id
+   */
+  async function startImport({ files, name }) {
+    if (!sanitizeFolderName(name))
+      throw new HttpError(400, 'The project name has no usable characters')
+    if (jobs.hasActive('import'))
+      throw new HttpError(409, 'Another import is still running')
+    const sources = await mapLimit(files, PROBE_CONCURRENCY, async (file) => ({
+      path: file,
+      probe: path.isAbsolute(file)
+        ? await media.tryProbe(file)
+        : { vr180: { ok: false, reason: 'not an absolute path' } },
+    }))
+    const rejected = sources.filter(({ probe }) => !probe.vr180.ok)
+    if (rejected.length)
+      throw new HttpError(
+        400,
+        'Some files cannot be imported',
+        rejected.map(
+          ({ path: file, probe }) => `${file}: ${probe.vr180.reason}`,
+        ),
+      )
+    // Checked again: another request may have started while this one probed.
+    if (jobs.hasActive('import'))
+      throw new HttpError(409, 'Another import is still running')
+
+    const job = jobs.create({ type: 'import', title: `Importing ${name}` })
+    jobs.run(job, () =>
+      runImport({
+        job,
+        onProgress: (update) => jobs.progress(job.id, update),
+        libraryRoot: getLibraryRoot(),
+        name,
+        sources: sources.map(({ path: file, probe }) => ({
+          path: file,
+          creationTime: probe.creationTime ?? null,
+        })),
+        repository,
+      }),
+    )
+    return job.id
+  }
+
+  return { list, get, read, update, clipFile, startImport }
+}

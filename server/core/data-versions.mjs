@@ -7,10 +7,11 @@
  *
  * Domains with no "version" field in their data file are treated as version 0.
  */
-import { CONFIG_PATH } from './paths.mjs'
+import { CONFIG_PATH, PROJECTS_DATA_PATH } from './paths.mjs'
 
 export const DATA_DOMAINS = {
-  config: { currentVersion: 1, filePath: CONFIG_PATH },
+  config: { currentVersion: 2, filePath: CONFIG_PATH },
+  projects: { currentVersion: 1, filePath: PROJECTS_DATA_PATH },
 }
 
 /**

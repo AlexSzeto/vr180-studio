@@ -127,6 +127,28 @@ function writeBackup(domain, version, filePath, backupDir = BACKUP_DIR) {
 }
 
 /**
+ * Migrate a parsed data object that is not a registered domain file, such as
+ * a project folder's own `project.json`. The caller backs the file up first
+ * and writes the result.
+ *
+ * @param {string} name - folder under the migrations root holding the scripts
+ * @param {Object} data
+ * @param {number} currentVersion
+ * @param {{ migrationsRoot?: string }} [options]
+ * @returns {Promise<Object>} the data at `currentVersion`
+ */
+export async function migrateData(
+  name,
+  data,
+  currentVersion,
+  { migrationsRoot = defaultMigrationsRoot } = {},
+) {
+  const migrations = await loadMigrations(name, migrationsRoot)
+  const version = data.version ?? 0
+  return runChain(data, buildChain(migrations, version, currentVersion, name))
+}
+
+/**
  * Run migrations for a single domain.
  * @param {string} domain
  * @param {{ currentVersion: number, filePath: string }} domainConfig

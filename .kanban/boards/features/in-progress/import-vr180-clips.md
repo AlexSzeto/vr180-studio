@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:20:00.000Z'
-modified: '2026-12-24T02:27:41.269Z'
+modified: '2026-12-24T02:29:28.869Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -42,12 +42,12 @@ The user browses the file system (a hard drive, an SD card, or a camera mounted 
 
 ### Phase 3 — Import job and project creation
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - Config: add `libraryRoot` (string, default `""`) to `server/config.default.json` and `server/resource/schemas/config.schema.json`. Add `scripts/migrate/config/1-to-2.mjs`, which fills `libraryRoot` from `config.default.json` when it is absent (an idempotent guard on `=== undefined`), and bump `config` to `currentVersion: 2` in `server/core/data-versions.mjs`. An empty `libraryRoot` resolves to `path.join(os.homedir(), 'Videos', 'VR180 Studio')`, in a helper `resolveLibraryRoot(config)` in `server/core/paths.mjs`. After the migration lands, back up `server/config.json` to `scratch/` and set its `libraryRoot` to `F:\VR180 Workspace`.
   - Add a projects data domain: register `projects` in `DATA_DOMAINS` (`currentVersion: 1`, file `server/database/projects-data.json`), add `server/resource/schemas/projects.schema.json` (registry) and `server/resource/schemas/project.schema.json` (per-folder file), and create `server/features/projects/` (`repository.mjs`, `service.mjs`, `router.mjs`, `sanitizer.mjs`, tests). The repository's single write function stamps `version: getCurrentVersion('projects')`. A missing registry file is treated as `{ version: 1, projects: [] }`.
   - Per-folder project file: `service.mjs` exposes `readProjectFile(folder)` and `writeProjectFile(folder, data)`. Writes stamp `version: PROJECT_FILE_VERSION` (1, exported from `service.mjs`). Reads run any `scripts/migrate/project/<N>-to-<M>.mjs` scripts (none yet; create `scripts/migrate/project/.gitkeep`) after first copying the file to `<folder>/project.json.bak`.
   - `POST /api/projects/import` with body `{ files: string[], name: string }`: validate the body (400 with details), re-probe every file and reject the request with 400 listing any file that isn't VR180 or no longer exists, then start an `import` job and return `202 { jobId }`. The job:
-    1. Computes the project date (`YYYY-MM-DD`, local time) from the earliest clip's `creationTime`, falling back to the file's modified time.
+    1. Computes the project date (`YYYY-MM-DD`, local time) from the earliest clip: the `YYYYMMDD_HHMMSS` timestamp in its file name when there is one, else `creationTime`, else the file's modified time. The name comes first because QooCam writes local time into `creation_time` but labels it UTC.
     2. Sanitizes the name (strips `<>:"/\|?*` and trailing dots and spaces).
     3. Creates `<libraryRoot>/<date> <name>/`, appending ` (2)`, ` (3)`, … if the folder exists.
     4. Copies each file with streams, publishing `progress` with the step `copying <file>`, `current/total` files and `bytesDone/bytesTotal`. A file-name clash within the import gets a ` (2)` suffix.

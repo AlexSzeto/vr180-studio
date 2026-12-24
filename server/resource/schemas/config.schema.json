@@ -6,6 +6,11 @@
       "type": "number",
       "default": 3180
     },
+    "libraryRoot": {
+      "type": "string",
+      "description": "Folder new project folders are created in; empty means Videos/VR180 Studio in the user's home folder",
+      "default": ""
+    },
     "version": {
       "type": "number"
     }

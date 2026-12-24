@@ -1,4 +1,5 @@
 {
   "serverPort": 3180,
-  "version": 1
+  "libraryRoot": "",
+  "version": 2
 }

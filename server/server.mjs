@@ -3,14 +3,23 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { DATABASE_DIR, LOGS_DIR, PUBLIC_DIR } from './core/paths.mjs'
+import {
+  DATABASE_DIR,
+  LOGS_DIR,
+  PUBLIC_DIR,
+  resolveLibraryRoot,
+} from './core/paths.mjs'
 import { loadConfig } from './core/config.mjs'
 import { log } from './core/logger.mjs'
 import { migrateAll } from './core/migrator.mjs'
 import eventsRouter from './features/events/router.mjs'
 import fsRouter from './features/fs/router.mjs'
 import jobsRouter from './features/jobs/router.mjs'
+import { jobService } from './features/jobs/service.mjs'
 import { mediaProbe } from './features/media/probe.mjs'
+import { createProjectsRepository } from './features/projects/repository.mjs'
+import { createProjectsRouter } from './features/projects/router.mjs'
+import { createProjectsService } from './features/projects/service.mjs'
 
 const app = express()
 
@@ -67,6 +76,14 @@ app.locals.config = config
 app.use(eventsRouter)
 app.use(jobsRouter)
 app.use(fsRouter)
+
+const projectsService = createProjectsService({
+  repository: createProjectsRepository(),
+  jobs: jobService,
+  media: mediaProbe,
+  getLibraryRoot: () => resolveLibraryRoot(config),
+})
+app.use(createProjectsRouter({ service: projectsService }))
 
 // ---------------------------------------------------------------------------
 // Routes that remain in server.mjs (not yet migrated to a feature domain)

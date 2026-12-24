@@ -2,6 +2,7 @@
  * Centralized path management for the server.
  * All other modules should import paths from here instead of computing them locally.
  */
+import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -15,6 +16,9 @@ export const PROJECT_ROOT = path.resolve(SERVER_DIR, '..')
 
 /** Path to `server/database/` */
 export const DATABASE_DIR = path.join(SERVER_DIR, 'database')
+
+/** Path to the registry of project folders */
+export const PROJECTS_DATA_PATH = path.join(DATABASE_DIR, 'projects-data.json')
 
 /** Path to `server/storage/` (in-game assets: character portraits and other material displayed on screen) */
 export const STORAGE_DIR = path.join(SERVER_DIR, 'storage')
@@ -41,3 +45,15 @@ export const BACKUP_DIR = path.join(
   'migrate',
   'backups',
 )
+
+/** Root of the migration scripts, one folder per data domain */
+export const MIGRATIONS_DIR = path.join(PROJECT_ROOT, 'scripts', 'migrate')
+
+/**
+ * The folder new project folders are created in.
+ * @param {{ libraryRoot?: string }} config
+ * @returns {string}
+ */
+export function resolveLibraryRoot(config) {
+  return config.libraryRoot || path.join(os.homedir(), 'Videos', 'VR180 Studio')
+}
