@@ -16,9 +16,10 @@ VR180 Studio is an Express 5 server plus a build-free Preact client, carried ove
 - `server/features/<domain>/` — one folder per domain (router, service, repository, sanitizer, co-located tests):
   - `events` — the single `/api/events` stream, over the channel registry in `server/core/event-channels.mjs`.
   - `jobs` — long-running work with progress and cancellation. A feature calls `jobs.create()` then `jobs.run(job, worker)`; the worker honours `job.signal`.
-  - `media` — `ffprobe` wrapper and the VR180 check.
+  - `media` — `ffprobe` wrapper, the VR180 check, and the `ffmpeg` runner.
   - `fs` — read-only folder listing for the clip picker.
-  - `projects` — the project registry, per-folder project files and the import job (`docs/features/projects.md`).
+  - `projects` — the project registry, per-folder project files, the import job, the edit and clip previews (`docs/features/projects.md`).
+  - `render` — turns a saved edit into a finished video (`docs/features/render.md`).
 - Default port: `3180` (`server/config.default.json`).
 
 ## External helpers (`tools/`)

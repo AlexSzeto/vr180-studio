@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:41:55.895Z'
+modified: '2026-12-24T02:44:12.525Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -35,7 +35,7 @@ Confirming the edit starts a job that produces the finished YouTube-ready VR180 
 
 ### Phase 2 — Confirm and follow the render
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - On the project page add **Confirm and render**, which saves the edit and starts the job; the progress banner can cancel it, and reloading the page picks up a running render.
   - List finished videos (name, length, date) with a button that opens each one.
   - Verify end to end in the browser with the two converted sample clips, and check the output with `ffprobe`: VR180 metadata, resolution, exact frame count, evenly spaced timestamps, audio length.

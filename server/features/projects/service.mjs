@@ -68,7 +68,7 @@ export function createProjectsService({
     )
   }
 
-  /** The project file plus each clip's live properties, probed on demand. */
+  /** The project file plus what is on disk: clips are probed on demand. */
   async function get(id) {
     const { folder, project } = await read(id)
     const clips = await mapLimit(
@@ -84,7 +84,11 @@ export function createProjectsService({
         }
       },
     )
-    return { ...project, folder, clips, edit: readEdit(project) }
+    const outputs = project.outputs.map((output) => ({
+      ...output,
+      missing: !fs.existsSync(path.join(folder, output.file)),
+    }))
+    return { ...project, folder, clips, outputs, edit: readEdit(project) }
   }
 
   /** Save the edit; see `applyEdit` for the checks. */

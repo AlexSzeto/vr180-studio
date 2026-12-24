@@ -5,6 +5,7 @@ import { api, errorLines } from './app-ui/api.mjs'
 import { AppShell, mountPage } from './app-ui/app-shell.mjs'
 import { ClipEditor } from './app-ui/clip-editor.mjs'
 import { toEditBody, toRows, usedSeconds } from './app-ui/edit-clips.mjs'
+import { FinishedVideos } from './app-ui/finished-videos.mjs'
 import { formatDuration } from './app-ui/format.mjs'
 import { formButtonStates, useFormRecord } from './app-ui/forms.mjs'
 import { useApi } from './app-ui/use-api.mjs'
@@ -44,6 +45,48 @@ function usePreviews(projectUrl) {
   return { made, error }
 }
 
+/** Start and follow a render, including one already running on page load. */
+function useRender(project, projectUrl, onFinished) {
+  const progress = useProgress()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  const follow = (jobId) => {
+    setBusy(true)
+    progress.show(jobId, {
+      onComplete: () => {
+        setBusy(false)
+        onFinished()
+      },
+      onError: (data) => {
+        setBusy(false)
+        setError(data.error.message)
+      },
+      onCancelled: () => setBusy(false),
+      onCancel: () => api(`/api/jobs/${jobId}/cancel`, { method: 'POST' }),
+    })
+  }
+
+  useEffect(() => {
+    api('/api/jobs')
+      .then((jobs) => {
+        const mine = jobs.find(
+          (job) =>
+            job.entityType === 'render' && job.context.projectId === project.id,
+        )
+        if (mine) follow(mine.taskId)
+      })
+      .catch((err) => setError(err.message))
+  }, [project.id])
+
+  const start = async () => {
+    setError(null)
+    const { jobId } = await api(`${projectUrl}/render`, { method: 'POST' })
+    follow(jobId)
+  }
+  return { busy, error, start }
+}
+
 const rowHeader = (row) => html`
   <${HorizontalLayout} gap="small">
     <span>${row.file}</span>
@@ -58,13 +101,14 @@ const rowHeader = (row) => html`
   <//>
 `
 
-function EditForm({ project, projectUrl }) {
+function EditForm({ project, projectUrl, onRendered }) {
   const { form, setForm, dirty, markSaved, revert } = useFormRecord(
     toRows(project),
   )
   const [errors, setErrors] = useState([])
   const [saving, setSaving] = useState(false)
   const previews = usePreviews(projectUrl)
+  const render = useRender(project, projectUrl, onRendered)
   const { saveEnabled, revertEnabled } = formButtonStates(true, dirty)
 
   const changeRow = useCallback(
@@ -73,7 +117,7 @@ function EditForm({ project, projectUrl }) {
     [setForm],
   )
 
-  const save = async () => {
+  const save = async ({ thenRender = false } = {}) => {
     setErrors([])
     setSaving(true)
     try {
@@ -82,6 +126,7 @@ function EditForm({ project, projectUrl }) {
         body: toEditBody(form),
       })
       markSaved(form)
+      if (thenRender) await render.start()
     } catch (error) {
       setErrors(errorLines(error))
     } finally {
@@ -100,7 +145,7 @@ function EditForm({ project, projectUrl }) {
 
   const kept = form.filter((row) => row.keep)
   const length = kept.reduce((sum, row) => sum + usedSeconds(row), 0)
-  const messages = previews.error ? [previews.error, ...errors] : errors
+  const messages = [previews.error, render.error, ...errors].filter(Boolean)
 
   return html`
     <${DynamicList}
@@ -137,7 +182,7 @@ function EditForm({ project, projectUrl }) {
               color="primary"
               loading=${saving}
               disabled=${!saveEnabled}
-              onClick=${save}
+              onClick=${() => save()}
               >Save<//
             >
             <${Button}
@@ -145,6 +190,14 @@ function EditForm({ project, projectUrl }) {
               disabled=${!revertEnabled || saving}
               onClick=${confirmRevert}
               >Revert<//
+            >
+            <${Button}
+              icon="film"
+              color="primary"
+              loading=${render.busy}
+              disabled=${saving || !kept.length}
+              onClick=${() => save({ thenRender: true })}
+              >Confirm and render<//
             >
           <//>
         <//>
@@ -155,7 +208,7 @@ function EditForm({ project, projectUrl }) {
 
 function ProjectPage() {
   const projectUrl = `/api/projects/${getQueryParam('id')}`
-  const { data: project, error } = useApi(projectUrl)
+  const { data: project, error, reload } = useApi(projectUrl)
 
   return html`
     <${AppShell} title=${project?.name ?? 'Project'}>
@@ -164,7 +217,15 @@ function ProjectPage() {
         project &&
         html`
           <${Caption}>${project.date} · ${project.folder}<//>
-          <${EditForm} project=${project} projectUrl=${projectUrl} />
+          <${EditForm}
+            project=${project}
+            projectUrl=${projectUrl}
+            onRendered=${reload}
+          />
+          <${FinishedVideos}
+            outputs=${project.outputs}
+            projectUrl=${projectUrl}
+          />
         `
       }
     <//>
