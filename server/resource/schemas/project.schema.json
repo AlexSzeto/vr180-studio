@@ -6,11 +6,22 @@
   "type": "object",
   "required": ["id", "name", "date", "clips"],
   "properties": {
-    "version": { "type": "number" },
-    "id": { "type": "string" },
-    "name": { "type": "string" },
-    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "createdAt": { "type": "string" },
+    "version": {
+      "type": "number"
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "createdAt": {
+      "type": "string"
+    },
     "clips": {
       "type": "array",
       "default": [],
@@ -18,12 +29,105 @@
         "type": "object",
         "required": ["id", "file"],
         "properties": {
-          "id": { "type": "string" },
-          "file": { "type": "string" },
-          "sourcePath": { "type": "string", "default": "" }
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "sourcePath": {
+            "type": "string",
+            "default": ""
+          },
+          "annotations": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string",
+                "default": ""
+              },
+              "motion": {
+                "type": "string",
+                "default": ""
+              },
+              "family": {
+                "type": "boolean",
+                "default": false
+              },
+              "notes": {
+                "type": "string",
+                "default": ""
+              }
+            }
+          }
         }
       }
     },
-    "outputs": { "type": "array", "default": [], "items": { "type": "object" } }
+    "outputs": {
+      "type": "array",
+      "default": [],
+      "description": "Finished videos made from this pool",
+      "items": {
+        "type": "object",
+        "required": ["id", "file"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "description": "Relative to the project folder"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "durationSec": {
+            "type": "number"
+          },
+          "clips": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "edit": {
+      "type": "object",
+      "default": {},
+      "description": "The edit being worked on; an entry's position is the clip's place in the video",
+      "properties": {
+        "clips": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": ["clipId"],
+            "properties": {
+              "clipId": {
+                "type": "string"
+              },
+              "keep": {
+                "type": "boolean",
+                "default": true
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0,
+                "default": 0
+              },
+              "end": {
+                "type": ["number", "null"],
+                "default": null,
+                "description": "Seconds; null means the clip's end"
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }

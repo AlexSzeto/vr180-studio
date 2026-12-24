@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "project-edit.schema.json",
+  "title": "ProjectEditRequest",
+  "description": "Body of PUT /api/projects/:id/edit: every clip of the pool once, in playing order.",
+  "type": "object",
+  "required": ["clips"],
+  "additionalProperties": false,
+  "properties": {
+    "clips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["clipId", "keep", "start", "end"],
+        "additionalProperties": false,
+        "properties": {
+          "clipId": {
+            "type": "string"
+          },
+          "keep": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0
+          },
+          "end": {
+            "type": ["number", "null"]
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "motion": {
+                "type": "string"
+              },
+              "family": {
+                "type": "boolean"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

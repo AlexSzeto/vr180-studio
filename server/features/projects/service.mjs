@@ -8,6 +8,7 @@ import path from 'path'
 import { HttpError } from '../../core/request-validation.mjs'
 import { log } from '../../core/logger.mjs'
 import { mapLimit } from '../fs/service.mjs'
+import { applyEdit, readEdit } from './edit.mjs'
 import { runImport, sanitizeFolderName } from './import-job.mjs'
 import { PROJECT_FILE } from './repository.mjs'
 
@@ -83,17 +84,18 @@ export function createProjectsService({
         }
       },
     )
-    return { ...project, folder, clips }
+    return { ...project, folder, clips, edit: readEdit(project) }
   }
 
-  /** Absolute path of a clip's file. */
-  async function clipFile(projectId, clipId) {
-    const { folder, project } = await read(projectId)
-    const clip = project.clips.find((c) => c.id === clipId)
-    if (!clip) throw new HttpError(404, 'Unknown clip')
-    const file = path.join(folder, clip.file)
-    if (!fs.existsSync(file)) throw new HttpError(404, 'Clip file is missing')
-    return file
+  /** Save the edit; see `applyEdit` for the checks. */
+  async function saveEdit(id, items) {
+    const { clips } = await get(id)
+    const durations = new Map(
+      clips
+        .filter((clip) => clip.probe?.durationSec)
+        .map((clip) => [clip.id, clip.probe.durationSec]),
+    )
+    await update(id, (project) => applyEdit(project, items, durations))
   }
 
   /**
@@ -141,5 +143,5 @@ export function createProjectsService({
     return job.id
   }
 
-  return { list, get, read, update, clipFile, startImport }
+  return { list, get, read, update, saveEdit, startImport }
 }

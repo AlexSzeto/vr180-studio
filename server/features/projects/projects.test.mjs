@@ -9,6 +9,7 @@ vi.mock('../../core/logger.mjs', () => ({ log: vi.fn() }))
 const { createJobService } = await import('../jobs/service.mjs')
 const { createProjectsRepository } = await import('./repository.mjs')
 const { createProjectsService } = await import('./service.mjs')
+const { createPreviewsService } = await import('./previews.mjs')
 const { createProjectsRouter } = await import('./router.mjs')
 const { captureDate, formatDate, sanitizeFolderName } =
   await import('./import-job.mjs')
@@ -19,6 +20,7 @@ let app
 let jobs
 let events
 let repository
+let encoded
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'vr180-projects-'))
   library = path.join(root, 'library')
@@ -36,13 +38,28 @@ beforeEach(() => {
         ? { vr180: { ok: false, reason: 'no stereo/spherical metadata' } }
         : { vr180: { ok: true }, durationSec: 5, creationTime: null },
   }
+  media.probe = async () => ({ durationSec: 5, fps: 30 })
+  encoded = []
   const service = createProjectsService({
     repository,
     jobs,
     media,
     getLibraryRoot: () => library,
   })
-  app = express().use(express.json(), createProjectsRouter({ service }))
+  const previews = createPreviewsService({
+    projects: service,
+    jobs,
+    media,
+    hasEncoder: async () => false,
+    runFfmpeg: async ({ args }) => {
+      encoded.push(args[args.indexOf('-i') + 1])
+      fs.writeFileSync(args.at(-1), 'small copy')
+    },
+  })
+  app = express().use(
+    express.json(),
+    createProjectsRouter({ service, previews }),
+  )
 })
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }))
 
@@ -187,6 +204,76 @@ describe('reading a project', () => {
     expect(
       JSON.parse(fs.readFileSync(path.join(root, 'project.json.bak'), 'utf8')),
     ).toEqual(old)
+  })
+})
+
+describe('editing', () => {
+  let url
+  let clips
+  beforeEach(async () => {
+    const files = [
+      clip('a/Q360_20250907_100000_1.mp4'),
+      clip('a/Q360_20250907_110000_1.mp4'),
+    ]
+    const { jobId } = (await start({ files, name: 'P' })).body
+    url = `/api/projects/${(await finished(jobId)).result.projectId}`
+    clips = (await request(app).get(url)).body.clips
+  })
+
+  test('a saved edit is returned as saved; a new project keeps every clip', async () => {
+    const [a, b] = clips.map((c) => c.id)
+    const fresh = (await request(app).get(url)).body.edit
+    expect(fresh.clips).toEqual([
+      { clipId: a, keep: true, start: 0, end: null },
+      { clipId: b, keep: true, start: 0, end: null },
+    ])
+    const items = [
+      { clipId: b, keep: true, start: 1, end: 4 },
+      { clipId: a, keep: false, start: 0, end: null },
+    ]
+    const save = await request(app)
+      .put(`${url}/edit`)
+      .send({
+        clips: [{ ...items[0], annotations: { notes: 'sunset' } }, items[1]],
+      })
+    expect(save.status).toBe(200)
+    const { body } = await request(app).get(url)
+    expect(body.edit.clips).toEqual(items)
+    expect(body.clips[1].annotations.notes).toBe('sunset')
+  })
+
+  test('rejects a trim past the end of the probed clip', async () => {
+    const res = await request(app)
+      .put(`${url}/edit`)
+      .send({
+        clips: clips.map((c) => ({
+          clipId: c.id,
+          keep: true,
+          start: 0,
+          end: 9,
+        })),
+      })
+    expect(res.status).toBe(400)
+    expect(res.body.details).toHaveLength(2)
+  })
+
+  test('previews are made once, served, and made again when a clip changes', async () => {
+    const preview = `${url}/clips/${clips[0].id}/preview`
+    expect((await request(app).get(preview)).status).toBe(404)
+    const { jobId } = (await request(app).post(`${url}/previews`)).body
+    expect((await finished(jobId)).status).toBe('complete')
+    expect(encoded).toHaveLength(2)
+    const served = await request(app).get(preview).set('Range', 'bytes=0-4')
+    expect(served.status).toBe(206)
+    expect(served.headers['content-type']).toBe('video/mp4')
+    expect((await request(app).post(`${url}/previews`)).body.jobId).toBeNull()
+
+    const { folder } = (await request(app).get(url)).body
+    const future = new Date(Date.now() + 60000)
+    fs.utimesSync(path.join(folder, clips[0].file), future, future)
+    const again = (await request(app).post(`${url}/previews`)).body.jobId
+    await finished(again)
+    expect(encoded.slice(2)).toEqual([path.join(folder, clips[0].file)])
   })
 })
 

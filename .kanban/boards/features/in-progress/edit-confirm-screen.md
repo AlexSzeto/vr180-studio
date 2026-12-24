@@ -2,16 +2,16 @@
 version: 1
 id: 'edit-confirm-screen'
 boardId: 'features'
-status: 'groomed'
+status: 'in-progress'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:33:25.000Z'
+modified: '2026-12-24T02:34:44.517Z'
 completedAt: null
 labels: ['story']
 attachments: []
-order: 'a0VV'
+order: 'a0V'
 metadata:
   feature: 'quick-editor'
 ---
@@ -26,7 +26,7 @@ One screen where the user previews converted clips, keeps or drops each one, reo
 
 ### Phase 1 — Edit data and clip previews on the server
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - Extend `server/resource/schemas/project.schema.json`: a clip gains `annotations: { description, motion, family, notes }` and the project gains `edit: { clips: [{ clipId, keep, start, end }] }`, all filled with defaults by the sanitizer.
   - Add `server/features/projects/edit.mjs` with pure functions `readEdit(project)` (the saved edit reconciled with the clip pool: unknown clips dropped, new ones appended as kept and untrimmed) and `applyEdit(project, items, durations)` (validates and stores). Tests assert reconciliation, and rejection of a missing or repeated clip, `end` before `start`, a range under 0.5 s, and a range past the clip's end.
   - Add `PUT /api/projects/:id/edit` with body schema `project-edit.schema.json`; `GET /api/projects/:id` returns the reconciled `edit`.

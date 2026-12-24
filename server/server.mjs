@@ -16,7 +16,9 @@ import eventsRouter from './features/events/router.mjs'
 import fsRouter from './features/fs/router.mjs'
 import jobsRouter from './features/jobs/router.mjs'
 import { jobService } from './features/jobs/service.mjs'
+import { hasEncoder, runFfmpeg } from './features/media/ffmpeg.mjs'
 import { mediaProbe } from './features/media/probe.mjs'
+import { createPreviewsService } from './features/projects/previews.mjs'
 import { createProjectsRepository } from './features/projects/repository.mjs'
 import { createProjectsRouter } from './features/projects/router.mjs'
 import { createProjectsService } from './features/projects/service.mjs'
@@ -83,7 +85,19 @@ const projectsService = createProjectsService({
   media: mediaProbe,
   getLibraryRoot: () => resolveLibraryRoot(config),
 })
-app.use(createProjectsRouter({ service: projectsService }))
+const previewsService = createPreviewsService({
+  projects: projectsService,
+  jobs: jobService,
+  media: mediaProbe,
+  runFfmpeg,
+  hasEncoder,
+})
+app.use(
+  createProjectsRouter({
+    service: projectsService,
+    previews: previewsService,
+  }),
+)
 
 // ---------------------------------------------------------------------------
 // Routes that remain in server.mjs (not yet migrated to a feature domain)
