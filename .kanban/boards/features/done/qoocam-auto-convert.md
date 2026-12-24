@@ -2,16 +2,16 @@
 version: 1
 id: 'qoocam-auto-convert'
 boardId: 'features'
-status: 'in-progress'
+status: 'done'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T05:14:51.265Z'
-completedAt: null
+modified: '2026-12-24T05:14:52.237Z'
+completedAt: '2026-12-24T05:14:52.000Z'
 labels: ['story']
 attachments: []
-order: 'a0V'
+order: 'a0VVVV'
 metadata:
   feature: 'quick-editor'
 ---
