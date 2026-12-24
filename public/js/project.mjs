@@ -107,6 +107,7 @@ function EditForm({ project, projectUrl, onRendered }) {
   )
   const [errors, setErrors] = useState([])
   const [saving, setSaving] = useState(false)
+  const [flat, setFlat] = useState(true)
   const previews = usePreviews(projectUrl)
   const render = useRender(project, projectUrl, onRendered)
   const { saveEnabled, revertEnabled } = formButtonStates(true, dirty)
@@ -165,6 +166,8 @@ function EditForm({ project, projectUrl, onRendered }) {
           previewUrl=${`${projectUrl}/clips/${row.uid}/preview`}
           previewsMade=${previews.made}
           trimToMiddleSec=${project.trimToMiddleSec}
+          flat=${flat}
+          onFlatChange=${setFlat}
           onChange=${changeRow}
         />
       `}

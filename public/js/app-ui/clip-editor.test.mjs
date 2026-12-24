@@ -97,3 +97,15 @@ test('letting go of a handle leaves the preview where that handle is', () => {
   fireEvent.change(startHandle, { target: { value: '3' } })
   expect(video.currentTime).toBe(3)
 })
+
+test('the flat view is a switch, and keeps the same video element', () => {
+  const onFlatChange = vi.fn()
+  const { container, rerender } = render(editor({ flat: false, onFlatChange }))
+  const video = container.querySelector('video')
+  expect(video.style.opacity).toBe('')
+  fireEvent.click(screen.getByLabelText(/Flat 2D view/))
+  expect(onFlatChange).toHaveBeenCalledWith(true)
+  rerender(editor({ flat: true, onFlatChange }))
+  expect(container.querySelector('video')).toBe(video)
+  expect(video.style.opacity).toBe('0')
+})

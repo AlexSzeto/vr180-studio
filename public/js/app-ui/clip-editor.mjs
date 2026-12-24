@@ -29,6 +29,24 @@ import {
   usedSeconds,
   withTrim,
 } from './edit-clips.mjs'
+import { FlatView } from './flat-view.mjs'
+
+const SIDE_BY_SIDE = { width: '100%', maxHeight: '50vh' }
+/** 16:9, as large as fits in half the window's height. */
+const FLAT_BOX = {
+  position: 'relative',
+  width: 'min(100%, calc(50vh * 16 / 9))',
+  aspectRatio: '16 / 9',
+  margin: '0 auto',
+}
+/** Still laid out, so the browser keeps decoding frames for the flat view. */
+const BEHIND_FLAT = {
+  position: 'absolute',
+  inset: 0,
+  width: '100%',
+  height: '100%',
+  opacity: 0,
+}
 
 /**
  * @param {Object} props
@@ -37,6 +55,8 @@ import {
  * @param {number} props.previewsMade - changes whenever another preview is
  *   ready, so a preview that was not there yet is asked for again
  * @param {number} props.trimToMiddleSec - length of the default trim
+ * @param {boolean} props.flat - show one eye as a flat picture
+ * @param {(flat: boolean) => void} props.onFlatChange
  * @param {(row: Object) => void} props.onChange
  */
 export function ClipEditor({
@@ -44,6 +64,8 @@ export function ClipEditor({
   previewUrl,
   previewsMade,
   trimToMiddleSec,
+  flat,
+  onFlatChange,
   onChange,
 }) {
   const videoRef = useRef(null)
@@ -53,6 +75,8 @@ export function ClipEditor({
   const waiting = failedAt === previewsMade
   const [fixedLength, setFixedLength] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [flatFailed, setFlatFailed] = useState(false)
+  const showFlat = flat && !flatFailed
 
   if (row.missing || !row.duration)
     return html`<${Caption}
@@ -117,20 +141,42 @@ export function ClipEditor({
               >The preview is still being made. You can already set the trim.<//
             >`
           : html`
-              <video
-                ref=${videoRef}
-                src=${previewUrl}
-                preload="metadata"
-                playsinline
-                style=${{ width: '100%', maxHeight: '50vh' }}
-                onLoadedMetadata=${() => seek(row.start)}
-                onError=${() => setFailedAt(previewsMade)}
-              />
+              <div style=${showFlat ? FLAT_BOX : undefined}>
+                <video
+                  ref=${videoRef}
+                  src=${previewUrl}
+                  preload="metadata"
+                  playsinline
+                  style=${showFlat ? BEHIND_FLAT : SIDE_BY_SIDE}
+                  onLoadedMetadata=${() => seek(row.start)}
+                  onError=${() => setFailedAt(previewsMade)}
+                />
+                ${
+                  showFlat &&
+                  html`<${FlatView}
+                    videoRef=${videoRef}
+                    onUnavailable=${() => setFlatFailed(true)}
+                  />`
+                }
+              </div>
               <${VideoPlayer}
                 videoRef=${videoRef}
                 videoUrl=${previewUrl}
                 showLoop=${false}
               />
+              ${
+                flatFailed
+                  ? html`<${Caption}
+                      >This browser cannot draw the flat view (WebGL is off), so
+                      the clip is shown side by side.<//
+                    >`
+                  : html`<${ToggleSwitch}
+                      size="small"
+                      label="Flat 2D view (drag to look around)"
+                      checked=${flat}
+                      onChange=${(e) => onFlatChange(e.target.checked)}
+                    />`
+              }
             `
       }
       <${VerticalLayout} gap="small">

@@ -15,6 +15,7 @@ The project page is the edit screen. Each clip is a row in playing order:
 - The checkbox keeps or drops the clip. Dropped clips stay in the pool.
 - The arrows and the drag handle reorder.
 - Opening a row shows the preview and the trim slider; the preview jumps to the handle being moved.
+- The preview shows the left eye as a flat 90° picture (`public/js/app-ui/flat-view.mjs`, WebGL). Drag it or use the arrow keys to look around, double-click to face ahead. **Flat 2D view** switches every clip between that and the side-by-side picture; it is on whenever the page is loaded. Renders are not affected.
 - **Trim Start to Playhead** / **Trim End to Playhead** use the current playback position.
 - **Reset to Default Trim** keeps the middle `trimToMiddleSec` seconds (`server/config.json`, default 10), or all of a shorter clip. **Center Trim** moves the current trim to the middle.
 - **Use Fixed Length** sets the trim to `trimToMiddleSec` from its start, then moves both ends together. At the edge of the clip the trim shortens, and keeps that shorter length. The switch is not saved.
