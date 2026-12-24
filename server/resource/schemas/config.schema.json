@@ -11,6 +11,29 @@
       "description": "Folder new project folders are created in; empty means Videos/VR180 Studio in the user's home folder",
       "default": ""
     },
+    "render": {
+      "type": "object",
+      "default": {},
+      "properties": {
+        "crossfadeSec": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1,
+          "description": "Length of the crossfade between two clips"
+        },
+        "fadeOutSec": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1,
+          "description": "Fade to black and silence at the end of the video"
+        },
+        "vignetteMask": {
+          "type": "string",
+          "default": "",
+          "description": "Path of a transparent PNG laid over every frame, e.g. to hide lens edges; empty means none"
+        }
+      }
+    },
     "version": {
       "type": "number"
     }

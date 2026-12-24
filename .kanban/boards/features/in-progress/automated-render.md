@@ -2,16 +2,16 @@
 version: 1
 id: 'automated-render'
 boardId: 'features'
-status: 'groomed'
+status: 'in-progress'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:33:25.000Z'
+modified: '2026-12-24T02:41:55.895Z'
 completedAt: null
 labels: ['story']
 attachments: []
-order: 'a0VVV'
+order: 'a0V'
 metadata:
   feature: 'quick-editor'
 ---
@@ -26,7 +26,7 @@ Confirming the edit starts a job that produces the finished YouTube-ready VR180 
 
 ### Phase 1 — Render pipeline
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - Add `render: { crossfadeSec: 1, fadeOutSec: 1, vignetteMask: "" }` to `server/config.default.json` and the config schema, with migration `scripts/migrate/config/2-to-3.mjs` and `currentVersion: 3`.
   - Add `server/features/render/timeline.mjs`: `planTimeline(clips, { fps, crossfadeSec, fadeOutSec })` returns, in whole frames, the segments (bodies and transitions), the crossfade lengths and the total. Tests assert that segment frames add up to the total, that a crossfade shrinks to half of a short clip, and that one clip gives one segment with a fade-out.
   - Add `server/features/render/spatial-metadata.mjs`: `injectVr180(file)` writes the `st3d` (left-right) and `sv3d` (equirectangular, half-sphere crop) boxes into the video sample entry, in place. Tests build a small MP4 structure and assert every parent box size and the inserted bytes, and that a file whose `moov` precedes `mdat` is refused.

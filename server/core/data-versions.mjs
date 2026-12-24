@@ -10,7 +10,7 @@
 import { CONFIG_PATH, PROJECTS_DATA_PATH } from './paths.mjs'
 
 export const DATA_DOMAINS = {
-  config: { currentVersion: 2, filePath: CONFIG_PATH },
+  config: { currentVersion: 3, filePath: CONFIG_PATH },
   projects: { currentVersion: 1, filePath: PROJECTS_DATA_PATH },
 }
 

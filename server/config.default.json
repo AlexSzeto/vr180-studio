@@ -1,5 +1,10 @@
 {
   "serverPort": 3180,
   "libraryRoot": "",
-  "version": 2
+  "render": {
+    "crossfadeSec": 1,
+    "fadeOutSec": 1,
+    "vignetteMask": ""
+  },
+  "version": 3
 }

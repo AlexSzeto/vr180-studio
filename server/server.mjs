@@ -22,6 +22,8 @@ import { createPreviewsService } from './features/projects/previews.mjs'
 import { createProjectsRepository } from './features/projects/repository.mjs'
 import { createProjectsRouter } from './features/projects/router.mjs'
 import { createProjectsService } from './features/projects/service.mjs'
+import { createRenderRouter } from './features/render/router.mjs'
+import { createRenderService } from './features/render/service.mjs'
 
 const app = express()
 
@@ -98,6 +100,15 @@ app.use(
     previews: previewsService,
   }),
 )
+const renderService = createRenderService({
+  projects: projectsService,
+  jobs: jobService,
+  media: mediaProbe,
+  runFfmpeg,
+  hasEncoder,
+  getSettings: () => config.render,
+})
+app.use(createRenderRouter({ service: renderService }))
 
 // ---------------------------------------------------------------------------
 // Routes that remain in server.mjs (not yet migrated to a feature domain)
