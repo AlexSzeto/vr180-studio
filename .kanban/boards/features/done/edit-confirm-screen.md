@@ -2,16 +2,16 @@
 version: 1
 id: 'edit-confirm-screen'
 boardId: 'features'
-status: 'in-progress'
+status: 'done'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:37:47.458Z'
-completedAt: null
+modified: '2026-12-24T02:37:48.514Z'
+completedAt: '2026-12-24T02:37:48.000Z'
 labels: ['story']
 attachments: []
-order: 'a0V'
+order: 'a0VV'
 metadata:
   feature: 'quick-editor'
 ---
