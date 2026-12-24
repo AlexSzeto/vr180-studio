@@ -2,16 +2,16 @@
 version: 1
 id: 'automated-render'
 boardId: 'features'
-status: 'in-progress'
+status: 'done'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:44:12.525Z'
-completedAt: null
+modified: '2026-12-24T02:44:13.517Z'
+completedAt: '2026-12-24T02:44:13.000Z'
 labels: ['story']
 attachments: []
-order: 'a0V'
+order: 'a0VVV'
 metadata:
   feature: 'quick-editor'
 ---
