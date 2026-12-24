@@ -28,9 +28,9 @@ QooCam must run **unelevated**. An instance started "as administrator" hides its
    - `<project-uuid>/<project-uuid>.kdproj`: the manifest, holding `projectName`, timestamps, `defaultItem`, `iconPath: ""` (no thumbnail is needed), and `vecItemData[]` with one `{displayName, uuid, vecFilePath: [[path]]}` per clip, using forward-slash paths.
    - `<project-uuid>/renderconfig/<clip-uuid>.json`: the clip's settings. It is cloned from a known-good renderconfig, with `start_frm_idx 0` and `end_frm_idx = frames − 1` (frames from `ffprobe`), and the settings below applied.
 2. **Launch** `QooCamStudio.exe` and wait for the `ProjectWidget` window.
-3. **Open** the project: bring the window to the foreground, double-click tile 0, and wait for `MainWindow`.
-4. **Verify**: the first `ImportWidget.fileListWidget` item's name must equal the clip's file name, and the VR180 radio must be On. Otherwise exit with `wrong-project` or `wrong-mode`.
-5. **Export**: Invoke `expBtn`, set the file name, set the folder through the picker (reading it back to check), then Invoke `exportBtn`.
+3. **Open** the project: double-click tile 0 and wait for `MainWindow`, up to three times.
+4. **Verify**: the first `ImportWidget.fileListWidget` item's name must equal the clip's file name, and the VR180 radio must be On. The radio is drawn after the clip list, so it gets up to 20 s. Otherwise exit with `wrong-project` or `wrong-mode`.
+5. **Export**: Invoke `expBtn`, set the file name, set the folder through the picker (reading it back to check; QooCam shortens a long path with an ellipsis), then Invoke `exportBtn`.
 6. **Follow** QooCam's log until it reports the render finished (see below), dismiss the Export Completed box, and close the project.
 7. **Delete the project folder** this run created, so QooCam's project list doesn't grow with every conversion. This also happens when a later step fails: the helper first closes the project in QooCam, because it autosaves into the folder. Only a folder named after this run's project id, directly under the projects root, is ever deleted. A running QooCam keeps showing the tile until its next restart, which every `convert` run begins with. Events: `delete-project` step, then `project-deleted` (or a `warning` with code `cleanup-failed`).
 
@@ -75,7 +75,7 @@ A "file stopped growing" check fired too early (at 38 MB of 178 MB) and is not u
 ## Operational limits
 
 - **Interactive, unlocked desktop session.** The helper uses located mouse clicks for the project tile and the folder picker, so the server and helper must run in the logged-in user's session (PM2 started by the user, not as a Windows service), and **unelevated** like QooCam.
-- **It takes over the mouse and focus.** Before each click the helper brings QooCam to the foreground (`SetForeground`). A click while another window covers QooCam lands on that window: in one test it hit the Claude app. The user shouldn't work on the PC during a conversion; one 29 s clip takes about 35 s.
+- **It takes over the mouse and focus.** Windows refuses to bring QooCam to the front while another app is in use, so for each click the helper pins QooCam on top (`SafeClick.cs`) and clicks only when the window under the point is QooCam's; otherwise it fails with `window-covered`. The user shouldn't work on the PC during a conversion; one 29 s clip takes about 35 s.
 - **Per-monitor DPI awareness** is required (`SetProcessDpiAwarenessContext(-4)`), because QooCam may sit on a monitor with different scaling.
 - **A restart per batch.** New projects only appear after a QooCam restart. Batch all clips of an import into one project, or one restart, instead of restarting per clip.
 - **Quitting can crash QooCam** (access violation `c0000005` on shutdown). It then relaunches into a `CrashFeedbackWidget` that offers to send a report to Kandao. The helper closes it with `…titleBarContainer.closeBtn` and must **never** press `btnSend`.

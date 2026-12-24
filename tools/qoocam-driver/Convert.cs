@@ -64,31 +64,26 @@ static class QooCamConvert
             var projectWindow = WaitFor(() => FindWindow(automation, "ProjectWidget"), TimeSpan.FromSeconds(60), "launch-timeout", "QooCam's project list did not appear");
 
             Step("open-project");
-            var tile = WaitFor(() => ChildOf(projectWindow, "existProjectWidget.listWidget", 0), TimeSpan.FromSeconds(15), "no-project-tile", "the project list is empty");
-            projectWindow.SetForeground();
-            Thread.Sleep(300);
-            tile.DoubleClick();
-            var main = WaitFor(() => FindWindow(automation, "MainWindow"), TimeSpan.FromSeconds(30), "open-timeout", "the editor did not open");
+            var main = OpenFirstProject(automation, projectWindow);
 
             Step("verify-project");
             var clipName = WaitFor(() => ChildOf(main, "ImportWidget.fileListWidget", 0)?.Name, TimeSpan.FromSeconds(15), "no-clip", "the opened project has no clip");
             if (!string.Equals(clipName, Path.GetFileName(input), StringComparison.OrdinalIgnoreCase))
                 throw new StepFailed("wrong-project", $"opened project holds '{clipName}', expected '{Path.GetFileName(input)}'");
-            if (!IsVr180Mode(main))
-                throw new StepFailed("wrong-mode", "QooCam is not in 180 3D Normal mode (Menu > 2D / 3D Switch); switch it and restart QooCam");
+            RequireVr180Mode(main);
 
             Step("export");
             string outputName = Path.GetFileNameWithoutExtension(input) + "_qoocam";
             string expectedOutput = Path.Combine(outputDir, outputName + ".mp4");
             if (File.Exists(expectedOutput)) throw new StepFailed("output-exists", $"output already exists: {expectedOutput}");
-            ById(main, "mainwindowTitleBarContainer.expBtn")!.Patterns.Invoke.Pattern.Invoke();
+            Need(main, "mainwindowTitleBarContainer.expBtn").Patterns.Invoke.Pattern.Invoke();
             var dialog = WaitFor(() => FindDescendant(main, "MainWindow.OutputSettingDialog"), TimeSpan.FromSeconds(15), "export-dialog-timeout", "the Export Settings dialog did not open");
-            ById(dialog, "fileNameWidget.filenameLineEdit")!.Patterns.Value.Pattern.SetValue(outputName);
+            Need(dialog, "fileNameWidget.filenameLineEdit").Patterns.Value.Pattern.SetValue(outputName);
             SetExportFolder(main, dialog, outputDir);
 
-            var log = NewestLog(startedAt) ?? throw new StepFailed("no-log", "could not find QooCam's log for this session");
+            var log = WaitFor(() => NewestLog(startedAt), TimeSpan.FromSeconds(10), "no-log", "could not find QooCam's log for this session");
             long logOffset = new FileInfo(log).Length;
-            ById(dialog, "bottomContainer.exportBtn")!.Patterns.Invoke.Pattern.Invoke();
+            Need(dialog, "bottomContainer.exportBtn").Patterns.Invoke.Pattern.Invoke();
             FollowExport(log, logOffset, frames, outputDir, outputName);
 
             Step("close-project");
@@ -271,14 +266,41 @@ static class QooCamConvert
             throw new StepFailed("quit-failed", $"QooCam (pid {stuck.Id}) did not quit");
     }
 
-    static bool IsVr180Mode(AutomationElement main)
+    // A double-click can be lost while the list is still loading, so it is repeated as long as
+    // the editor has not opened.
+    static AutomationElement OpenFirstProject(UIA3Automation automation, AutomationElement projectWindow)
     {
-        foreach (var radio in main.FindAllDescendants(cf => cf.ByControlType(ControlType.RadioButton)))
+        for (var attempt = 1; ; attempt++)
         {
-            var label = radio.FindFirstChild(cf => cf.ByControlType(ControlType.Text));
-            if (label?.Name == "VR180") return radio.Patterns.Toggle.Pattern.ToggleState.Value == ToggleState.On;
+            var tile = WaitFor(() => ChildOf(projectWindow, "existProjectWidget.listWidget", 0), TimeSpan.FromSeconds(15), "no-project-tile", "the project list is empty");
+            if (!SafeClick.Click(projectWindow, tile, doubleClick: true))
+                throw new StepFailed("window-covered", "another window stays on top of QooCam");
+            try { return WaitFor(() => FindWindow(automation, "MainWindow"), TimeSpan.FromSeconds(12), "open-timeout", "the editor did not open"); }
+            catch (StepFailed) when (attempt < 3) { }
         }
-        return false;
+    }
+
+    // The mode buttons are drawn after the clip list, so a missing or unlit VR180 button only
+    // means the wrong mode once the editor has had time to finish.
+    static void RequireVr180Mode(AutomationElement main)
+    {
+        string seen = "no mode buttons";
+        var deadline = DateTime.Now.AddSeconds(20);
+        while (DateTime.Now < deadline)
+        {
+            try
+            {
+                var radios = main.FindAllDescendants(cf => cf.ByControlType(ControlType.RadioButton))
+                    .Select(r => (Label: r.FindFirstChild(cf => cf.ByControlType(ControlType.Text))?.Name,
+                        On: r.Patterns.Toggle.PatternOrDefault?.ToggleState.ValueOrDefault == ToggleState.On))
+                    .ToList();
+                if (radios.Any(r => r.Label == "VR180" && r.On)) return;
+                if (radios.Count > 0) seen = string.Join(", ", radios.Select(r => $"{r.Label ?? "?"}={(r.On ? "on" : "off")}"));
+            }
+            catch { /* element churn while the editor loads */ }
+            Thread.Sleep(500);
+        }
+        throw new StepFailed("wrong-mode", $"QooCam is not in 180 3D Normal mode (Menu > 2D / 3D Switch); switch it and restart QooCam. It showed: {seen}");
     }
 
     static void SetExportFolder(AutomationElement main, AutomationElement dialog, string folder)
@@ -286,12 +308,11 @@ static class QooCamConvert
         var label = ById(dialog, "exportPathBtn.container.textLabel");
         string want = folder.Replace('\\', '/').TrimEnd('/');
         if (string.Equals(label?.Name?.TrimEnd('/'), want, StringComparison.OrdinalIgnoreCase)) return;
-        dialog.SetForeground();
-        Thread.Sleep(300);
-        ById(dialog, "exportPathWidget.exportPathBtn")!.Click();
+        if (!SafeClick.Click(main, Need(dialog, "exportPathWidget.exportPathBtn")))
+            throw new StepFailed("window-covered", "another window stays on top of QooCam");
         var picker = WaitFor(() => main.FindFirstDescendant(cf => cf.ByName("Please choose export path")), TimeSpan.FromSeconds(10), "folder-picker-timeout", "the export folder picker did not open");
-        picker.FindFirstDescendant(cf => cf.ByAutomationId("1152"))!.Patterns.Value.Pattern.SetValue(folder);
-        picker.FindFirstDescendant(cf => cf.ByAutomationId("1").And(cf.ByControlType(ControlType.Button)))!.Patterns.Invoke.Pattern.Invoke();
+        WaitFor(() => picker.FindFirstDescendant(cf => cf.ByAutomationId("1152")), TimeSpan.FromSeconds(10), "folder-picker-timeout", "the folder picker has no path field").Patterns.Value.Pattern.SetValue(folder);
+        WaitFor(() => picker.FindFirstDescendant(cf => cf.ByAutomationId("1").And(cf.ByControlType(ControlType.Button))), TimeSpan.FromSeconds(10), "folder-picker-timeout", "the folder picker has no confirm button").Patterns.Invoke.Pattern.Invoke();
         // The label updates a moment after the picker closes, so wait for it to match.
         var deadline = DateTime.Now.AddSeconds(5);
         string? after = null;
@@ -364,6 +385,10 @@ static class QooCamConvert
         }
         throw new StepFailed(code, message);
     }
+
+    // A control that must be there; it may still be loading, so wait for it.
+    static AutomationElement Need(AutomationElement root, string idSuffix) =>
+        WaitFor(() => ById(root, idSuffix), TimeSpan.FromSeconds(15), "control-missing", $"QooCam's '{idSuffix}' did not appear");
 
     static AutomationElement? FindWindow(UIA3Automation automation, string automationId)
     {

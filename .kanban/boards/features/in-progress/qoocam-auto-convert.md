@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T04:50:52.662Z'
+modified: '2026-12-24T05:14:51.265Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -36,6 +36,10 @@ Raw QooCam clips can be picked on the import page like any other clip. Importing
   - Tests use a fake driver process: progress and output, a driver error, a driver that dies silently, each unavailable reason, and an import mixing a raw and a converted clip.
 - [x] Accept QooCam's shortened export folder label
   - A long project folder failed with `folder-not-set`, because QooCam shows it as `…/2026-05-16 Some lo…`. `tools/qoocam-driver/ExportFolderLabel.cs` compares a shortened label only up to the ellipsis, and `SetExportFolder` in `Convert.cs` waits up to 5 s for a match.
+- [x] Wait for QooCam's controls instead of reading them once
+  - The third clip of a real import failed with `wrong-mode` although QooCam was in 180 3D mode: `tools/qoocam-driver/Convert.cs` read the mode button before the editor had finished drawing. The mode check and every control lookup now wait (`Need`), and `wrong-mode` names what the button showed.
+- [x] Click QooCam even when another window is in front
+  - Windows refused to bring QooCam to the front while another app was in use, so the double-click on the project landed on that app (`open-timeout`). `tools/qoocam-driver/SafeClick.cs` pins QooCam on top for each click and clicks only if the window under the point is QooCam's; otherwise the driver fails with `window-covered`. The project double-click is repeated up to three times.
 - [x] Let a typed date win over the camera's
   - A project name starting with a real `YYYY-MM-DD` and a space sets the project date, and the rest is the name (`splitTypedDate` in `server/features/projects/import-job.mjs`). A date with no name is refused. Tests cover both, and dates that do not exist.
 
@@ -52,8 +56,9 @@ Raw QooCam clips can be picked on the import page like any other clip. Importing
 
 ### Phase 3 — Live run
 
-- [ ] Import a raw Q360 clip through the app with the real QooCam Studio, and render a video from it
+- [x] Import a raw Q360 clip through the app with the real QooCam Studio, and render a video from it
   - Needs the user's go-ahead: QooCam takes over the mouse and focus, and a temporary project is written to and deleted from its projects folder.
+  - Result 2026-12-23: 14 raws imported in one job in just under 6 minutes, each with its raw's frame count, sound and VR180 metadata; then rendered to one 215.9 s video.
 
 ## Implementation Details
 
