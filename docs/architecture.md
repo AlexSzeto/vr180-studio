@@ -19,6 +19,7 @@ VR180 Studio is an Express 5 server plus a build-free Preact client, carried ove
   - `media` — `ffprobe` wrapper, the VR180 check, and the `ffmpeg` runner.
   - `fs` — read-only folder listing for the clip picker.
   - `projects` — the project registry, per-folder project files, the import job, the edit and clip previews (`docs/features/projects.md`).
+  - `qoocam` — converts QooCam raws through QooCam Studio, by way of `tools/qoocam-driver` (`docs/features/qoocam.md`).
   - `render` — turns a saved edit into a finished video (`docs/features/render.md`).
 - Default port: `3180` (`server/config.default.json`).
 

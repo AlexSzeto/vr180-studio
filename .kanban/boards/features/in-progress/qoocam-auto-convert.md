@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:46:15.081Z'
+modified: '2026-12-24T02:47:44.370Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -37,7 +37,7 @@ Raw QooCam clips can be picked on the import page like any other clip. Importing
 
 ### Phase 2 — Picking raws on the import page
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - `FileBrowser` lets raws be ticked when conversion is available and marks them with a **raw** pill; otherwise they stay disabled with the reason.
   - Before an import with raws starts, a dialog says that QooCam will take over the mouse and that the PC must be left alone, with an estimate of how long.
   - Create `docs/features/qoocam.md`; update `docs/features/projects.md`, `docs/server.md` and `docs/architecture.md`.

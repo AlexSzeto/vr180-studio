@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks'
 import { Panel } from '../custom-ui/layout/panel.mjs'
 import { Button } from '../custom-ui/io/button.mjs'
 import { Checkbox } from '../custom-ui/io/checkbox.mjs'
+import { Pill } from '../custom-ui/io/pill.mjs'
 import { FormStatusPanel } from '../custom-ui/msg/form-status-panel.mjs'
 import {
   Caption,
@@ -35,8 +36,14 @@ export function breadcrumbs(folder) {
   return crumbs
 }
 
-/** Why a file cannot be picked, or null when it can. */
-export function rejectReason(file) {
+/**
+ * Why a file cannot be picked, or null when it can.
+ *
+ * @param {Object} file
+ * @param {string|null} rawsReason - why camera raws cannot be converted now
+ */
+export function rejectReason(file, rawsReason) {
+  if (file.conversion) return rawsReason ? 'needs conversion' : null
   return file.probe?.vr180?.ok ? null : (file.probe?.vr180?.reason ?? 'unknown')
 }
 
@@ -45,6 +52,8 @@ export function rejectReason(file) {
  * @param {Array<{ name: string, path: string, size: number }>} props.selected
  * @param {(selected: Object[]) => void} props.onSelectedChange
  * @param {string} [props.startPath] - folder opened first; drives when empty
+ * @param {string|null} [props.rawsReason] - why camera raws cannot be converted;
+ *   null lets them be picked
  * @param {(path: string) => void} [props.onPathChange] - told of each folder opened
  */
 export function FileBrowser({
@@ -52,6 +61,7 @@ export function FileBrowser({
   onSelectedChange,
   startPath = '',
   onPathChange,
+  rawsReason = null,
 }) {
   const [listing, setListing] = useState({ path: null, folders: [], files: [] })
   const [loading, setLoading] = useState(true)
@@ -85,7 +95,7 @@ export function FileBrowser({
     const others = selected.filter((s) => !paths.has(s.path))
     onSelectedChange(picked ? [...others, ...files] : others)
   }
-  const usable = listing.files.filter((file) => !rejectReason(file))
+  const usable = listing.files.filter((file) => !rejectReason(file, rawsReason))
   const allPicked = usable.length > 0 && usable.every(isSelected)
 
   return html`
@@ -117,65 +127,75 @@ export function FileBrowser({
           !loading &&
           html`
             ${
-            listing.folders.length > 0 &&
-            html`
-              <${HorizontalLayout}
-                gap="small"
-                style=${{ flexWrap: 'wrap' }}
-                data-testid="folders"
-              >
-                ${listing.folders.map(
-                (folder) => html`
-                  <${Button}
-                    key=${folder.path}
-                    size="small"
-                    icon="folder"
-                    onClick=${() => open(folder.path)}
-                    >${folder.name}<//
-                  >
-                `,
-              )}
-              <//>
-            `
-          }
-            ${
-            usable.length > 1 &&
-            html`
-              <${Checkbox}
-                label=${`Select all ${usable.length} VR180 clips here`}
-                checked=${allPicked}
-                onChange=${() => setPicked(usable, !allPicked)}
-              />
-            `
-          }
-            ${listing.files.map((file) => {
-            const reason = rejectReason(file)
-            return html`
-              <${HorizontalEdgesLayout} key=${file.path}>
-                <${Checkbox}
-                  label=${file.name}
-                  checked=${isSelected(file)}
-                  disabled=${Boolean(reason)}
-                  onChange=${() => setPicked([file], !isSelected(file))}
-                />
-                <${Caption} style=${{ whiteSpace: 'nowrap' }}>
-                  ${
-                    reason ??
-                    [
-                      formatDuration(file.probe.durationSec),
-                      formatResolution(file.probe),
-                      formatFileSize(file.size),
-                    ].join(' · ')
-                  }
+              listing.folders.length > 0 &&
+              html`
+                <${HorizontalLayout}
+                  gap="small"
+                  style=${{ flexWrap: 'wrap' }}
+                  data-testid="folders"
+                >
+                  ${listing.folders.map(
+                    (folder) => html`
+                      <${Button}
+                        key=${folder.path}
+                        size="small"
+                        icon="folder"
+                        onClick=${() => open(folder.path)}
+                        >${folder.name}<//
+                      >
+                    `,
+                  )}
                 <//>
-              <//>
-            `
-          })}
+              `
+            }
             ${
-            listing.path &&
-            listing.files.length === 0 &&
-            html`<${Caption}>No videos in this folder.<//>`
-          }
+              usable.length > 1 &&
+              html`
+                <${Checkbox}
+                  label=${`Select all ${usable.length} usable clips here`}
+                  checked=${allPicked}
+                  onChange=${() => setPicked(usable, !allPicked)}
+                />
+              `
+            }
+            ${
+              rawsReason &&
+              listing.files.some((file) => file.conversion) &&
+              html`<${Caption}
+                >Camera raws cannot be converted: ${rawsReason}<//
+              >`
+            }
+            ${listing.files.map((file) => {
+              const reason = rejectReason(file, rawsReason)
+              return html`
+                <${HorizontalEdgesLayout} key=${file.path}>
+                  <${Checkbox}
+                    label=${file.name}
+                    checked=${isSelected(file)}
+                    disabled=${Boolean(reason)}
+                    onChange=${() => setPicked([file], !isSelected(file))}
+                  />
+                  <${HorizontalLayout} gap="small" fitContent>
+                    ${file.conversion && html`<${Pill} color="primary">raw<//>`}
+                    <${Caption} style=${{ whiteSpace: 'nowrap' }}>
+                      ${
+                        reason ??
+                        [
+                          formatDuration(file.probe.durationSec),
+                          formatResolution(file.probe),
+                          formatFileSize(file.size),
+                        ].join(' · ')
+                      }
+                    <//>
+                  <//>
+                <//>
+              `
+            })}
+            ${
+              listing.path &&
+              listing.files.length === 0 &&
+              html`<${Caption}>No videos in this folder.<//>`
+            }
           `
         }
       <//>

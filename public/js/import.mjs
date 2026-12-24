@@ -7,8 +7,10 @@ import { FileBrowser } from './app-ui/file-browser.mjs'
 import { Panel } from './custom-ui/layout/panel.mjs'
 import { Button } from './custom-ui/io/button.mjs'
 import { Input } from './custom-ui/io/input.mjs'
+import { useApi } from './app-ui/use-api.mjs'
 import { FormStatusPanel } from './custom-ui/msg/form-status-panel.mjs'
 import { useProgress } from './custom-ui/msg/progress-context.mjs'
+import { showDialog } from './custom-ui/overlays/dialog.mjs'
 import {
   Caption,
   HorizontalLayout,
@@ -34,6 +36,28 @@ function rememberFolder(folder) {
   }
 }
 
+/**
+ * Rough conversion time: QooCam renders a little faster than real time, and
+ * restarts for every clip.
+ */
+const RESTART_SEC = 15
+
+/** Ask before QooCam Studio takes over the PC. */
+async function confirmConversion(raws) {
+  const seconds = raws.reduce(
+    (sum, file) => sum + file.probe.durationSec + RESTART_SEC,
+    0,
+  )
+  const minutes = Math.max(1, Math.ceil(seconds / 60))
+  const choice = await showDialog(
+    `${raws.length === 1 ? 'One clip needs' : `${raws.length} clips need`} converting, which takes about ${minutes} min. ` +
+      'QooCam Studio restarts and controls the mouse on the PC running this app: save your work in it, then leave the PC alone until the import finishes.',
+    'QooCam Studio will take over',
+    ['Start', 'Cancel'],
+  )
+  return choice === 'Start'
+}
+
 /** Name the project and start the import job. Needs the shell's providers. */
 function ImportForm({ selected, busy, onBusyChange }) {
   const progress = useProgress()
@@ -41,7 +65,10 @@ function ImportForm({ selected, busy, onBusyChange }) {
   const [errors, setErrors] = useState([])
   const totalSize = selected.reduce((sum, file) => sum + file.size, 0)
 
+  const raws = selected.filter((file) => file.conversion)
+
   const submit = async () => {
+    if (raws.length && !(await confirmConversion(raws))) return
     setErrors([])
     onBusyChange(true)
     try {
@@ -101,6 +128,11 @@ function ImportPage() {
   const [startPath] = useState(readLastFolder)
   const [selected, setSelected] = useState([])
   const [busy, setBusy] = useState(false)
+  const { data: qoocam, error } = useApi('/api/qoocam')
+  // Until the answer is in, raws cannot be picked.
+  const rawsReason = qoocam
+    ? qoocam.reason
+    : (error ?? 'checking QooCam Studio')
 
   return html`
     <${AppShell} title="Import clips">
@@ -109,6 +141,7 @@ function ImportPage() {
         onSelectedChange=${setSelected}
         startPath=${startPath}
         onPathChange=${rememberFolder}
+        rawsReason=${rawsReason}
       />
       <${ImportForm}
         selected=${selected}

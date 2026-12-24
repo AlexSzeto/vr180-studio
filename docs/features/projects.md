@@ -4,8 +4,8 @@ A project is a dated folder of VR180 clips (the **clip pool**) plus the videos m
 
 ## User flow
 
-1. **Import** (`/import`): browse drives and folders, tick VR180 side-by-side clips (picks are kept while moving between folders), type a project name, press **Import**. Files that are not VR180 are listed but disabled, with the reason.
-2. A progress banner follows the copy; its trash button cancels it. A cancelled or failed import deletes the new folder and registers nothing. Source files are never changed.
+1. **Import** (`/import`): browse drives and folders, tick VR180 side-by-side clips (picks are kept while moving between folders), type a project name, press **Import**. Files that are not VR180 are listed but disabled, with the reason. QooCam raws can be ticked when conversion is set up ([qoocam.md](qoocam.md)).
+2. A progress banner follows the copying and converting; its trash button cancels it. A cancelled or failed import deletes the new folder and registers nothing. Source files are never changed.
 3. The project page (`/project?id=<id>`) opens when the copy finishes. The home page lists every project, newest first.
 
 ## Editing

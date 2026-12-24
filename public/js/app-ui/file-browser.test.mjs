@@ -83,3 +83,32 @@ test('falls back to the drives when the remembered folder is gone', async () => 
   render(html`<${Host} startPath=${'Z:\\ejected'} />`)
   expect(await screen.findByText('F:\\')).toBeTruthy()
 })
+
+test('a camera raw can be picked only while it can be converted', async () => {
+  const camera = {
+    name: 'Q360_1.MP4',
+    path: '/Q360_1.MP4',
+    size: 1,
+    conversion: 'qoocam',
+    probe: { durationSec: 5, vr180: { ok: false, reason: 'no metadata' } },
+  }
+  vi.stubGlobal('fetch', async () => ({
+    ok: true,
+    json: async () => ({ path: '/', folders: [], files: [camera] }),
+  }))
+  const onSelectedChange = vi.fn()
+  const browser = (rawsReason) => html`
+    <${FileBrowser}
+      selected=${[]}
+      startPath="/"
+      onSelectedChange=${onSelectedChange}
+      rawsReason=${rawsReason}
+    />
+  `
+  const { rerender } = render(browser('no QooCam'))
+  expect(await screen.findByText(/cannot be converted: no QooCam/)).toBeTruthy()
+  expect(screen.getByLabelText('Q360_1.MP4').disabled).toBe(true)
+  rerender(browser(null))
+  fireEvent.click(screen.getByLabelText('Q360_1.MP4'))
+  expect(onSelectedChange).toHaveBeenCalledWith([camera])
+})
