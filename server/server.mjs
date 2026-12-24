@@ -22,6 +22,8 @@ import { createPreviewsService } from './features/projects/previews.mjs'
 import { createProjectsRepository } from './features/projects/repository.mjs'
 import { createProjectsRouter } from './features/projects/router.mjs'
 import { createProjectsService } from './features/projects/service.mjs'
+import { createQoocamRouter } from './features/qoocam/router.mjs'
+import { createQoocamConverter } from './features/qoocam/service.mjs'
 import { createRenderRouter } from './features/render/router.mjs'
 import { createRenderService } from './features/render/service.mjs'
 
@@ -81,10 +83,17 @@ app.use(eventsRouter)
 app.use(jobsRouter)
 app.use(fsRouter)
 
+const qoocamConverter = createQoocamConverter({
+  media: mediaProbe,
+  getSettings: () => config.qoocam,
+})
+app.use(createQoocamRouter({ converter: qoocamConverter }))
+
 const projectsService = createProjectsService({
   repository: createProjectsRepository(),
   jobs: jobService,
   media: mediaProbe,
+  converter: qoocamConverter,
   getLibraryRoot: () => resolveLibraryRoot(config),
 })
 const previewsService = createPreviewsService({

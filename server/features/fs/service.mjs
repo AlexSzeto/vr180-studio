@@ -6,7 +6,7 @@
 import fs from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
-import { mediaProbe } from '../media/probe.mjs'
+import { isQoocamRaw, mediaProbe } from '../media/probe.mjs'
 
 const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov'])
 /** ffprobe processes started at once while listing one folder. */
@@ -83,7 +83,14 @@ export function createFsService({
         (s) => s.size,
         () => 0,
       )
-      return { name: entry.name, path: file, size, probe: await tryProbe(file) }
+      const probe = await tryProbe(file)
+      return {
+        name: entry.name,
+        path: file,
+        size,
+        probe,
+        conversion: isQoocamRaw(entry.name, probe) ? 'qoocam' : null,
+      }
     })
     const parent = path.dirname(folder)
     return {

@@ -13,10 +13,8 @@ using FlaUI.UIA3;
 static class QooCamConvert
 {
     const string ProcessName = "QooCamStudio";
-    const string ExePath = @"C:\Program Files (x86)\QooCamStudio\QooCamStudio.exe";
     static readonly string AppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
     static readonly string LogRoot = Path.Combine(AppData, "QooCamStudio", "log", "QooCamStudio");
-    const string DefaultProjectsRoot = @"G:\OneDrive\Personal\kandao\qoocamstudio";
 
     sealed class StepFailed(string code, string message) : Exception(message)
     {
@@ -28,16 +26,16 @@ static class QooCamConvert
         if (args.Length < 2) return Usage();
         string input = Path.GetFullPath(args[0]);
         string outputDir = Path.GetFullPath(args[1]);
-        string? settingsPath = null, templatePath = null;
-        string projectsRoot = DefaultProjectsRoot;
+        string? settingsPath = null, templatePath = null, projectsRoot = null, exePath = null;
         for (var i = 2; i < args.Length; i++)
         {
             if (args[i] == "--settings" && i + 1 < args.Length) settingsPath = args[++i];
             else if (args[i] == "--template" && i + 1 < args.Length) templatePath = args[++i];
             else if (args[i] == "--projects-root" && i + 1 < args.Length) projectsRoot = args[++i];
+            else if (args[i] == "--exe" && i + 1 < args.Length) exePath = args[++i];
             else return Usage();
         }
-        if (settingsPath is null || templatePath is null) return Usage();
+        if (settingsPath is null || templatePath is null || projectsRoot is null || exePath is null) return Usage();
 
         // The QooCam project this run creates; deleted again however the run ends.
         string projectId = Guid.NewGuid().ToString();
@@ -45,6 +43,8 @@ static class QooCamConvert
         try
         {
             if (!File.Exists(input)) throw new StepFailed("input-missing", $"input not found: {input}");
+            if (!File.Exists(exePath)) throw new StepFailed("qoocam-missing", $"QooCam Studio not found: {exePath}");
+            if (!Directory.Exists(projectsRoot)) throw new StepFailed("projects-root-missing", $"QooCam projects folder not found: {projectsRoot}");
             Directory.CreateDirectory(outputDir);
             var sw = Stopwatch.StartNew();
 
@@ -59,7 +59,7 @@ static class QooCamConvert
 
             Step("launch");
             var startedAt = DateTime.Now;
-            Process.Start(new ProcessStartInfo(ExePath) { WorkingDirectory = Path.GetDirectoryName(ExePath)!, UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(exePath) { WorkingDirectory = Path.GetDirectoryName(exePath)!, UseShellExecute = true });
             using var automation = new UIA3Automation();
             var projectWindow = WaitFor(() => FindWindow(automation, "ProjectWidget"), TimeSpan.FromSeconds(60), "launch-timeout", "QooCam's project list did not appear");
 
@@ -122,7 +122,7 @@ static class QooCamConvert
 
     static int Usage()
     {
-        Console.Error.WriteLine("usage: qoocam-driver convert <input.mp4> <outputDir> --settings <settings.json> --template <renderconfig.json> [--projects-root <dir>]");
+        Console.Error.WriteLine("usage: qoocam-driver convert <input.mp4> <outputDir> --settings <settings.json> --template <renderconfig.json> --projects-root <dir> --exe <QooCamStudio.exe>");
         return 64;
     }
 

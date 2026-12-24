@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { createProbe } from './probe.mjs'
+import { createProbe, isQoocamRaw } from './probe.mjs'
 
 const stereo = { side_data_type: 'Stereo 3D', type: 'side by side' }
 const vr180 = {
@@ -84,4 +84,14 @@ describe('probe', () => {
     expect((await tryProbe('x.mp4')).vr180.reason).toBe('unreadable video')
     expect(await hasTool('ffprobe')).toBe(false)
   })
+})
+
+test('a QooCam raw is known by its name, shape and lack of metadata', () => {
+  const raw = { vr180: { ok: false }, width: 3840, height: 7680 }
+  const name = 'Q360_20250907_155518_000001.MP4'
+  expect(isQoocamRaw(name, raw)).toBe(true)
+  expect(isQoocamRaw('GX010001.MP4', raw)).toBe(false)
+  expect(isQoocamRaw(name, { ...raw, height: 1920 })).toBe(false)
+  expect(isQoocamRaw(name, { ...raw, vr180: { ok: true } })).toBe(false)
+  expect(isQoocamRaw(name, { vr180: { ok: false } })).toBe(false)
 })

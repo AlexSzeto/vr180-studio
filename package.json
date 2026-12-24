@@ -12,6 +12,7 @@
     "logs:pm2": "pm2 logs vr180-studio",
     "sync:codex-skills": "node scripts/sync-codex-skills.mjs",
     "sync:antigravity-skills": "node scripts/sync-antigravity-skills.mjs",
+    "build:qoocam-driver": "dotnet build tools/qoocam-driver -c Release",
     "libs": "node scripts/download-libs.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

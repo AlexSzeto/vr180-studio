@@ -6,5 +6,31 @@
     "fadeOutSec": 1,
     "vignetteMask": ""
   },
-  "version": 3
+  "qoocam": {
+    "exePath": "C:\\Program Files (x86)\\QooCamStudio\\QooCamStudio.exe",
+    "projectsRoot": "",
+    "calibrationFile": "",
+    "settings": {
+      "stabilization": "anti-shake",
+      "convergence": -1,
+      "stitchingMode": "lens-protector",
+      "aberrationCorrection": true,
+      "noiseReduction": "off",
+      "windNoiseReduction": false,
+      "color": {
+        "enabled": true,
+        "temp": -10,
+        "tint": 0,
+        "exposure": 0,
+        "contrast": -10,
+        "highlights": -10,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "vibrance": 0,
+        "saturation": 0
+      }
+    }
+  },
+  "version": 4
 }

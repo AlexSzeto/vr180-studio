@@ -34,6 +34,132 @@
         }
       }
     },
+    "qoocam": {
+      "type": "object",
+      "default": {},
+      "description": "Converting QooCam raws through QooCam Studio",
+      "properties": {
+        "exePath": {
+          "type": "string",
+          "default": "C:\\Program Files (x86)\\QooCamStudio\\QooCamStudio.exe"
+        },
+        "projectsRoot": {
+          "type": "string",
+          "default": "",
+          "description": "The folder QooCam Studio keeps its projects in; empty turns conversion off"
+        },
+        "calibrationFile": {
+          "type": "string",
+          "default": "",
+          "description": "The camera's *_refined.xml; empty uses the only one QooCam Studio has"
+        },
+        "settings": {
+          "type": "object",
+          "default": {},
+          "properties": {
+            "stabilization": {
+              "enum": ["off", "anti-shake"],
+              "type": "string",
+              "default": "anti-shake"
+            },
+            "convergence": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "default": -1
+            },
+            "stitchingMode": {
+              "type": "string",
+              "enum": ["normal", "lens-protector"],
+              "default": "lens-protector"
+            },
+            "aberrationCorrection": {
+              "type": "boolean",
+              "default": true
+            },
+            "noiseReduction": {
+              "type": "string",
+              "enum": ["off", "low", "medium", "high"],
+              "default": "off"
+            },
+            "windNoiseReduction": {
+              "type": "boolean",
+              "default": false
+            },
+            "color": {
+              "type": "object",
+              "default": {},
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "temp": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": -10
+                },
+                "tint": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0
+                },
+                "exposure": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0
+                },
+                "contrast": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": -10
+                },
+                "highlights": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": -10
+                },
+                "shadows": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0
+                },
+                "whites": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0
+                },
+                "blacks": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0
+                },
+                "vibrance": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0
+                },
+                "saturation": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "version": {
       "type": "number"
     }

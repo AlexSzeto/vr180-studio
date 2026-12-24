@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { migrate as addLibraryRoot } from './1-to-2.mjs'
 import { migrate as addRender } from './2-to-3.mjs'
+import { migrate as addQoocam } from './3-to-4.mjs'
 
 test('1 → 2 adds libraryRoot, keeps a set one, and is safe to repeat', () => {
   const once = addLibraryRoot({ serverPort: 3180 })
@@ -17,4 +18,14 @@ test('2 → 3 fills missing render settings, keeps set ones, and is safe to repe
     vignetteMask: '',
   })
   expect(addRender(structuredClone(once))).toEqual(once)
+})
+
+test('3 → 4 fills missing QooCam settings at every level, and is safe to repeat', () => {
+  const once = addQoocam({
+    qoocam: { projectsRoot: 'D:\\q', settings: { color: { temp: 5 } } },
+  })
+  expect(once.qoocam.projectsRoot).toBe('D:\\q')
+  expect(once.qoocam.settings.convergence).toBe(-1)
+  expect(once.qoocam.settings.color).toMatchObject({ temp: 5, contrast: -10 })
+  expect(addQoocam(structuredClone(once))).toEqual(once)
 })

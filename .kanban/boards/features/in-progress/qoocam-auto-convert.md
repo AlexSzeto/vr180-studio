@@ -2,12 +2,12 @@
 version: 1
 id: 'qoocam-auto-convert'
 boardId: 'features'
-status: 'groomed'
+status: 'in-progress'
 priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:44:17.000Z'
+modified: '2026-12-24T02:46:15.081Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -26,7 +26,7 @@ Raw QooCam clips can be picked on the import page like any other clip. Importing
 
 ### Phase 1 — Conversion on the server
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - `tools/qoocam-driver/Convert.cs`: replace the hardcoded executable path and projects root with required `--exe <path>` and `--projects-root <dir>` arguments. Add the npm script `build:qoocam-driver`.
   - Add `qoocam: { exePath, projectsRoot, calibrationFile, settings }` to `server/config.default.json` and the config schema, with migration `scripts/migrate/config/3-to-4.mjs` and `currentVersion: 4`.
   - Add `server/resource/qoocam/renderconfig.template.json`: the spike's template without its two machine-specific paths (`rig_fn`, `cur_LUT`), which are filled in per run.

@@ -1,5 +1,6 @@
 /**
- * The import job: copy clips into a new project folder and register it.
+ * The import job: copy clips into a new project folder, converting camera raws
+ * on the way, and register it.
  *
  * @module features/projects/import-job
  */
@@ -10,6 +11,8 @@ import { Transform } from 'stream'
 import { pipeline } from 'stream/promises'
 
 const PROGRESS_INTERVAL_MS = 250
+/** Where a clip is converted before it takes its place in the project folder. */
+const CONVERT_DIR = 'converting'
 
 /** Camera names carrying the local capture time, e.g. `Q360_20250907_155518_…`. */
 const NAME_TIMESTAMP =
@@ -69,7 +72,10 @@ async function createFolder(root, name) {
  * @param {(update: Object) => void} deps.onProgress
  * @param {string} deps.libraryRoot
  * @param {string} deps.name - as typed by the user
- * @param {Array<{ path: string, creationTime: string|null }>} deps.sources
+ * @param {Array<{ path: string, creationTime: string|null, convert: boolean }>} deps.sources -
+ *   `convert` marks a camera raw that must be converted instead of copied
+ * @param {Function} deps.convert - `convert({ input, outputDir, onProgress })`
+ *   resolves with the path of the converted file
  * @param {Object} deps.repository
  * @returns {Promise<{ projectId: string }>}
  */
@@ -79,6 +85,7 @@ export async function runImport({
   libraryRoot,
   name,
   sources,
+  convert,
   repository,
 }) {
   const files = await Promise.all(
@@ -86,7 +93,13 @@ export async function runImport({
       const { size, mtimeMs } = await fsp.stat(source.path)
       const base = path.basename(source.path)
       const recorded = captureDate(base, source.creationTime, mtimeMs)
-      return { source: source.path, base, size, recorded }
+      return {
+        source: source.path,
+        base,
+        size,
+        recorded,
+        convert: source.convert,
+      }
     }),
   )
   files.sort((a, b) => a.recorded - b.recorded)
@@ -107,33 +120,57 @@ export async function runImport({
     const used = new Set()
     const clips = []
     for (const [index, file] of files.entries()) {
-      const { name: stem, ext } = path.parse(file.base)
-      const target = uniqueName(stem, (n) => used.has(n.toLowerCase()), ext)
-      used.add(target.toLowerCase())
+      const before = bytesDone
       const report = () => {
         lastReport = Date.now()
         onProgress({
-          step: `copying ${file.base}`,
+          step: `${file.convert ? 'converting' : 'copying'} ${file.base}`,
           current: index,
           total: files.length,
           bytesDone,
           bytesTotal,
         })
       }
+      const claimName = (base) => {
+        const { name: stem, ext } = path.parse(base)
+        const target = uniqueName(stem, (n) => used.has(n.toLowerCase()), ext)
+        used.add(target.toLowerCase())
+        return target
+      }
+      job.signal.throwIfAborted()
       report()
-      const count = new Transform({
-        transform(chunk, _encoding, done) {
-          bytesDone += chunk.length
-          if (Date.now() - lastReport >= PROGRESS_INTERVAL_MS) report()
-          done(null, chunk)
-        },
-      })
-      await pipeline(
-        fs.createReadStream(file.source, { highWaterMark: 1 << 20 }),
-        count,
-        fs.createWriteStream(path.join(folder, target), { flags: 'wx' }),
-        { signal: job.signal },
-      )
+      let target
+      if (file.convert) {
+        // Not cancellable halfway, see the converter; checked between clips.
+        const outputDir = path.join(folder, CONVERT_DIR)
+        const converted = await convert({
+          input: file.source,
+          outputDir,
+          onProgress: (fraction) => {
+            bytesDone = before + fraction * file.size
+            report()
+          },
+        })
+        target = claimName(path.basename(converted))
+        await fsp.rename(converted, path.join(folder, target))
+        await fsp.rm(outputDir, { recursive: true, force: true })
+        bytesDone = before + file.size
+      } else {
+        target = claimName(file.base)
+        const count = new Transform({
+          transform(chunk, _encoding, done) {
+            bytesDone += chunk.length
+            if (Date.now() - lastReport >= PROGRESS_INTERVAL_MS) report()
+            done(null, chunk)
+          },
+        })
+        await pipeline(
+          fs.createReadStream(file.source, { highWaterMark: 1 << 20 }),
+          count,
+          fs.createWriteStream(path.join(folder, target), { flags: 'wx' }),
+          { signal: job.signal },
+        )
+      }
       clips.push({
         id: crypto.randomUUID(),
         file: target,

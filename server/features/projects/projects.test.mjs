@@ -21,6 +21,7 @@ let jobs
 let events
 let repository
 let encoded
+let converter
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'vr180-projects-'))
   library = path.join(root, 'library')
@@ -34,16 +35,34 @@ beforeEach(() => {
   })
   const media = {
     tryProbe: async (file) =>
-      file.includes('flat') || !fs.existsSync(file)
-        ? { vr180: { ok: false, reason: 'no stereo/spherical metadata' } }
-        : { vr180: { ok: true }, durationSec: 5, creationTime: null },
+      path.basename(file).startsWith('Q360_') && file.endsWith('.raw.mp4')
+        ? {
+            vr180: { ok: false, reason: 'no stereo/spherical metadata' },
+            width: 3840,
+            height: 7680,
+          }
+        : file.includes('flat') || !fs.existsSync(file)
+          ? { vr180: { ok: false, reason: 'no stereo/spherical metadata' } }
+          : { vr180: { ok: true }, durationSec: 5, creationTime: null },
   }
   media.probe = async () => ({ durationSec: 5, fps: 30 })
   encoded = []
+  converter = {
+    status: async () => ({ available: true, reason: null }),
+    convert: vi.fn(async ({ input, outputDir, onProgress }) => {
+      onProgress(0.5)
+      fs.mkdirSync(outputDir, { recursive: true })
+      const { name } = path.parse(input)
+      const output = path.join(outputDir, `${name}_qoocam.mp4`)
+      fs.writeFileSync(output, 'converted')
+      return output
+    }),
+  }
   const service = createProjectsService({
     repository,
     jobs,
     media,
+    converter,
     getLibraryRoot: () => library,
   })
   const previews = createPreviewsService({
@@ -204,6 +223,50 @@ describe('reading a project', () => {
     expect(
       JSON.parse(fs.readFileSync(path.join(root, 'project.json.bak'), 'utf8')),
     ).toEqual(old)
+  })
+})
+
+describe('importing QooCam raws', () => {
+  const RAW = 'a/Q360_20250907_120000_1.raw.mp4'
+
+  test('raws are converted, other clips copied, in capture order', async () => {
+    const raw = clip(RAW, 'raw video')
+    const files = [clip('a/Q360_20250907_130000_1.mp4'), raw]
+    const { jobId } = (await start({ files, name: 'Mixed' })).body
+    const { result, error } = await finished(jobId)
+    expect(error).toBeNull()
+    const project = (
+      await request(app).get(`/api/projects/${result.projectId}`)
+    ).body
+    expect(project.clips.map((c) => c.file)).toEqual([
+      'Q360_20250907_120000_1.raw_qoocam.mp4',
+      'Q360_20250907_130000_1.mp4',
+    ])
+    expect(fs.readdirSync(project.folder).sort()).toEqual([
+      ...project.clips.map((c) => c.file),
+      'project.json',
+    ])
+    expect(fs.readFileSync(raw, 'utf8')).toBe('raw video')
+    const halfway = events.find(
+      (e) => e.data.progress?.bytesDone === 'raw video'.length / 2,
+    )
+    expect(halfway.data.progress.currentStep).toContain('converting Q360_')
+  })
+
+  test('are refused with the reason when conversion is unavailable', async () => {
+    converter.status = async () => ({ available: false, reason: 'no QooCam' })
+    const res = await start({ files: [clip(RAW)], name: 'P' })
+    expect(res.status).toBe(400)
+    expect(res.body.details).toEqual(['no QooCam'])
+    expect(fs.existsSync(library)).toBe(false)
+  })
+
+  test('a failed conversion leaves no project', async () => {
+    converter.convert.mockRejectedValueOnce(new Error('wrong mode'))
+    const { jobId } = (await start({ files: [clip(RAW)], name: 'P' })).body
+    expect((await finished(jobId)).error).toBe('wrong mode')
+    expect(fs.readdirSync(library)).toEqual([])
+    expect(repository.list()).toEqual([])
   })
 })
 

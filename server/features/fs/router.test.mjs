@@ -30,12 +30,14 @@ test('lists visible folders and videos in natural order, with probe data', async
   expect(body.files).toEqual([
     {
       name: 'clip2.mov',
+      conversion: null,
       path: path.join(root, 'clip2.mov'),
       size: 3,
       probe: { probed: 'clip2.mov' },
     },
     {
       name: 'clip10.MP4',
+      conversion: null,
       path: path.join(root, 'clip10.MP4'),
       size: 3,
       probe: { probed: 'clip10.MP4' },

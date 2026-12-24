@@ -8,6 +8,7 @@ import path from 'path'
 import { HttpError } from '../../core/request-validation.mjs'
 import { log } from '../../core/logger.mjs'
 import { mapLimit } from '../fs/service.mjs'
+import { isQoocamRaw } from '../media/probe.mjs'
 import { applyEdit, readEdit } from './edit.mjs'
 import { runImport, sanitizeFolderName } from './import-job.mjs'
 import { PROJECT_FILE } from './repository.mjs'
@@ -19,12 +20,14 @@ const PROBE_CONCURRENCY = 6
  * @param {Object} deps.repository
  * @param {Object} deps.jobs
  * @param {{ tryProbe: (file: string) => Promise<Object> }} deps.media
+ * @param {{ status: Function, convert: Function }} deps.converter - for QooCam raws
  * @param {() => string} deps.getLibraryRoot
  */
 export function createProjectsService({
   repository,
   jobs,
   media,
+  converter,
   getLibraryRoot,
 }) {
   function findEntry(id) {
@@ -117,7 +120,11 @@ export function createProjectsService({
         ? await media.tryProbe(file)
         : { vr180: { ok: false, reason: 'not an absolute path' } },
     }))
-    const rejected = sources.filter(({ probe }) => !probe.vr180.ok)
+    const isRaw = (source) =>
+      isQoocamRaw(path.basename(source.path), source.probe)
+    const rejected = sources.filter(
+      (source) => !source.probe.vr180.ok && !isRaw(source),
+    )
     if (rejected.length)
       throw new HttpError(
         400,
@@ -126,6 +133,11 @@ export function createProjectsService({
           ({ path: file, probe }) => `${file}: ${probe.vr180.reason}`,
         ),
       )
+    if (sources.some(isRaw)) {
+      const { available, reason } = await converter.status()
+      if (!available)
+        throw new HttpError(400, 'QooCam raws cannot be converted', [reason])
+    }
     // Checked again: another request may have started while this one probed.
     if (jobs.hasActive('import'))
       throw new HttpError(409, 'Another import is still running')
@@ -137,10 +149,12 @@ export function createProjectsService({
         onProgress: (update) => jobs.progress(job.id, update),
         libraryRoot: getLibraryRoot(),
         name,
-        sources: sources.map(({ path: file, probe }) => ({
-          path: file,
-          creationTime: probe.creationTime ?? null,
+        sources: sources.map((source) => ({
+          path: source.path,
+          creationTime: source.probe.creationTime ?? null,
+          convert: isRaw(source),
         })),
+        convert: converter.convert,
         repository,
       }),
     )

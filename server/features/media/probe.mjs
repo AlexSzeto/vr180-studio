@@ -49,6 +49,22 @@ export function checkVr180(sideData = []) {
   return { ok: true }
 }
 
+/**
+ * Whether a file is a QooCam 3 clip straight from the camera: two unstitched
+ * fisheye pictures, one above the other, with no VR180 metadata.
+ *
+ * @param {string} name - file name
+ * @param {Object} probe
+ */
+export function isQoocamRaw(name, probe) {
+  return (
+    /^Q360_.*\.mp4$/i.test(name) &&
+    !probe.vr180.ok &&
+    probe.width > 0 &&
+    probe.height === probe.width * 2
+  )
+}
+
 function parseRate(rate) {
   const [num, den = 1] = String(rate ?? '')
     .split('/')
