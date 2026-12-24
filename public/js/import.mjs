@@ -106,6 +106,7 @@ function ImportForm({ selected, busy, onBusyChange }) {
           <${Input}
             label="Project name"
             widthScale="wide"
+            placeholder="Garden Visit"
             value=${name}
             disabled=${busy}
             onInput=${(e) => setName(e.target.value)}
@@ -117,6 +118,13 @@ function ImportForm({ selected, busy, onBusyChange }) {
             disabled=${selected.length === 0 || !name.trim()}
             onClick=${submit}
             >Import<//
+          >
+        <//>
+        <${VerticalLayout} gap="tiny">
+          <${Caption}>“Garden Visit” is dated by the camera’s clock.<//>
+          <${Caption}
+            >“2026-05-16 Garden Visit” uses the date you type, for when the
+            camera’s clock was wrong.<//
           >
         <//>
       <//>

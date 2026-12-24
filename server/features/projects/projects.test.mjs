@@ -11,7 +11,7 @@ const { createProjectsRepository } = await import('./repository.mjs')
 const { createProjectsService } = await import('./service.mjs')
 const { createPreviewsService } = await import('./previews.mjs')
 const { createProjectsRouter } = await import('./router.mjs')
-const { captureDate, formatDate, sanitizeFolderName } =
+const { captureDate, formatDate, sanitizeFolderName, splitTypedDate } =
   await import('./import-job.mjs')
 
 let root
@@ -120,6 +120,21 @@ describe('import', () => {
     const [entry] = (await request(app).get('/api/projects')).body
     expect(entry).toMatchObject({ folder, folderExists: true, clipCount: 2 })
     expect(events.at(-1).event).toBe('complete')
+  })
+
+  test('a typed date wins over the date of the clips', async () => {
+    const files = [clip('a/Q360_19700102_051934_1.mp4')]
+    const { result } = await finished(
+      (await start({ files, name: '2026-05-16 Garden' })).body.jobId,
+    )
+    expect(fs.readdirSync(library)).toEqual(['2026-05-16 Garden'])
+    const [entry] = (await request(app).get('/api/projects')).body
+    expect(entry).toMatchObject({
+      id: result.projectId,
+      name: 'Garden',
+      date: '2026-05-16',
+    })
+    expect((await start({ files, name: '2026-05-16' })).status).toBe(400)
   })
 
   test('numbers a clashing folder and clashing file names', async () => {
@@ -350,6 +365,15 @@ describe('dates and names', () => {
     expect(date('clip.mp4', '2020-01-01T12:00:00Z', mtime)).toBe('2020-01-01')
     expect(date('clip.mp4', null, mtime)).toBe('2024-01-02')
     expect(date('IMG_99999999_999999.mp4', null, mtime)).toBe('2024-01-02')
+  })
+
+  test('splitTypedDate takes only a real date at the start', () => {
+    expect(splitTypedDate(' 2026-05-16  Garden ')).toEqual({
+      date: '2026-05-16',
+      name: 'Garden',
+    })
+    for (const name of ['Garden 2026-05-16', '2026-02-31 X', '2026-13-01 X'])
+      expect(splitTypedDate(name)).toEqual({ date: null, name })
   })
 
   test('sanitizeFolderName', () => {

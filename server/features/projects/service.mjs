@@ -10,7 +10,7 @@ import { log } from '../../core/logger.mjs'
 import { mapLimit } from '../fs/service.mjs'
 import { isQoocamRaw } from '../media/probe.mjs'
 import { applyEdit, readEdit } from './edit.mjs'
-import { runImport, sanitizeFolderName } from './import-job.mjs'
+import { runImport, sanitizeFolderName, splitTypedDate } from './import-job.mjs'
 import { PROJECT_FILE } from './repository.mjs'
 
 const PROBE_CONCURRENCY = 6
@@ -109,7 +109,10 @@ export function createProjectsService({
    * Check the files and start copying them into a new project.
    * @returns {Promise<string>} the job id
    */
-  async function startImport({ files, name }) {
+  async function startImport({ files, name: typed }) {
+    const { date: typedDate, name } = splitTypedDate(typed)
+    if (typedDate && !name)
+      throw new HttpError(400, 'Type a project name after the date')
     if (!sanitizeFolderName(name))
       throw new HttpError(400, 'The project name has no usable characters')
     if (jobs.hasActive('import'))
@@ -149,6 +152,7 @@ export function createProjectsService({
         onProgress: (update) => jobs.progress(job.id, update),
         libraryRoot: getLibraryRoot(),
         name,
+        typedDate,
         sources: sources.map((source) => ({
           path: source.path,
           creationTime: source.probe.creationTime ?? null,

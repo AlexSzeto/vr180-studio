@@ -292,9 +292,16 @@ static class QooCamConvert
         var picker = WaitFor(() => main.FindFirstDescendant(cf => cf.ByName("Please choose export path")), TimeSpan.FromSeconds(10), "folder-picker-timeout", "the export folder picker did not open");
         picker.FindFirstDescendant(cf => cf.ByAutomationId("1152"))!.Patterns.Value.Pattern.SetValue(folder);
         picker.FindFirstDescendant(cf => cf.ByAutomationId("1").And(cf.ByControlType(ControlType.Button)))!.Patterns.Invoke.Pattern.Invoke();
-        var after = WaitFor(() => ById(dialog, "exportPathBtn.container.textLabel")?.Name, TimeSpan.FromSeconds(5), "folder-not-set", "could not read the export folder back");
-        if (!string.Equals(after.TrimEnd('/'), want, StringComparison.OrdinalIgnoreCase))
-            throw new StepFailed("folder-not-set", $"export folder reads '{after}', expected '{want}'");
+        // The label updates a moment after the picker closes, so wait for it to match.
+        var deadline = DateTime.Now.AddSeconds(5);
+        string? after = null;
+        while (DateTime.Now < deadline)
+        {
+            try { after = ById(dialog, "exportPathBtn.container.textLabel")?.Name; } catch { /* element churn */ }
+            if (ExportFolderLabel.Matches(after, folder)) return;
+            Thread.Sleep(250);
+        }
+        throw new StepFailed("folder-not-set", $"export folder reads '{after}', expected '{want}'");
     }
 
     // ---------- log following ----------

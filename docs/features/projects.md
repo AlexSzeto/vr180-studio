@@ -24,7 +24,8 @@ Previews are 1920-wide H.264 copies in `<project folder>/.previews/`, because th
 
 `POST /api/projects/import` re-checks every file, then runs one `import` job at a time (`server/features/projects/import-job.mjs`):
 
-- The project date comes from the earliest clip: the timestamp in its file name, else `creation_time`, else the modified time. The name wins because QooCam writes local time into `creation_time` but labels it UTC.
+- A date typed at the start of the project name (`2026-05-16 Garden Visit`) is the project date, and is not part of the name. Use it when the camera's clock was not set.
+- Otherwise the date comes from the earliest clip: the timestamp in its file name, else `creation_time`, else the modified time. The name wins because QooCam writes local time into `creation_time` but labels it UTC.
 - The folder is `<libraryRoot>/<YYYY-MM-DD> <name>`, numbered ` (2)`, ` (3)` when it exists. `libraryRoot` is set in `server/config.json`; empty means `Videos/VR180 Studio` in the user's home folder.
 - Jobs are kept in memory. A server restart during a copy drops the job and leaves its partial folder.
 

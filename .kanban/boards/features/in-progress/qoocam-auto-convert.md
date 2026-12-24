@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:22:49.000Z'
-modified: '2026-12-24T02:47:44.370Z'
+modified: '2026-12-24T04:50:52.662Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -34,6 +34,10 @@ Raw QooCam clips can be picked on the import page like any other clip. Importing
   - Add `isQoocamRaw(name, probe)` to `server/features/media/probe.mjs`; `GET /api/fs/list` marks such files `conversion: 'qoocam'`.
   - The import job converts raws into the new project folder and copies the rest. An import with raws is refused with the reason when conversion is unavailable.
   - Tests use a fake driver process: progress and output, a driver error, a driver that dies silently, each unavailable reason, and an import mixing a raw and a converted clip.
+- [x] Accept QooCam's shortened export folder label
+  - A long project folder failed with `folder-not-set`, because QooCam shows it as `…/2026-05-16 Some lo…`. `tools/qoocam-driver/ExportFolderLabel.cs` compares a shortened label only up to the ellipsis, and `SetExportFolder` in `Convert.cs` waits up to 5 s for a match.
+- [x] Let a typed date win over the camera's
+  - A project name starting with a real `YYYY-MM-DD` and a space sets the project date, and the rest is the name (`splitTypedDate` in `server/features/projects/import-job.mjs`). A date with no name is refused. Tests cover both, and dates that do not exist.
 
 ### Phase 2 — Picking raws on the import page
 
@@ -41,6 +45,10 @@ Raw QooCam clips can be picked on the import page like any other clip. Importing
   - `FileBrowser` lets raws be ticked when conversion is available and marks them with a **raw** pill; otherwise they stay disabled with the reason.
   - Before an import with raws starts, a dialog says that QooCam will take over the mouse and that the PC must be left alone, with an estimate of how long.
   - Create `docs/features/qoocam.md`; update `docs/features/projects.md`, `docs/server.md` and `docs/architecture.md`.
+- [x] Stack folders in full-width rows and cap the browser at 600px
+  - `public/js/app-ui/file-browser.mjs`: folders are rows like the files; the list scrolls inside the panel while the path stays in view.
+- [x] Show input hints for both ways to date a project
+  - `public/js/import.mjs`: one example without a date and one with, under the project name.
 
 ### Phase 3 — Live run
 
@@ -56,6 +64,7 @@ Raw QooCam clips can be picked on the import page like any other clip. Importing
 - **Cancelling takes effect after the current clip.** Killing the driver midway would leave QooCam exporting and its temporary project behind.
 - **QooCam's export options are not set by the app.** The driver sets only the file name and folder, so resolution, format, bitrate and audio are whatever QooCam used last. Every converted file is probed, and the import fails if it is not VR180.
 - **Machine-specific paths stay out of the repo.** The calibration file is found in `%APPDATA%/QooCamStudio/calibration` when there is exactly one; with several, `calibrationFile` must name it. The LUT is `Luts/ShadowBoost.cube` beside it.
+- **A shortened folder label is not full proof of the folder.** QooCam's log line for the finished export names the full output path, and the driver also checks that the file exists there.
 - **Conversion is off until `projectsRoot` is set**, because QooCam's projects folder is chosen by the user.
 
 ### Terms

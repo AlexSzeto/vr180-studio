@@ -40,6 +40,25 @@ export function formatDate(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/**
+ * Split a date typed in front of the project name, `2026-05-16 Garden`. It wins
+ * over the clips' own dates, which are wrong when the camera's clock was not set.
+ *
+ * @returns {{ date: string|null, name: string }}
+ */
+export function splitTypedDate(typed) {
+  const text = typed.trim()
+  const [, date, name = ''] =
+    text.match(/^(\d{4}-\d{2}-\d{2})(?:\s+(.*))?$/) ?? []
+  const parsed = date ? new Date(`${date}T00:00:00Z`) : null
+  // An impossible date such as 2026-02-31 fails to parse or rolls over.
+  const real =
+    parsed &&
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().startsWith(date)
+  return real ? { date, name } : { date: null, name: text }
+}
+
 /** Drop what Windows does not allow in a folder name. */
 export function sanitizeFolderName(name) {
   return name
@@ -71,7 +90,8 @@ async function createFolder(root, name) {
  * @param {{ id: string, signal: AbortSignal }} deps.job
  * @param {(update: Object) => void} deps.onProgress
  * @param {string} deps.libraryRoot
- * @param {string} deps.name - as typed by the user
+ * @param {string} deps.name - as typed by the user, without its date
+ * @param {string|null} [deps.typedDate] - `YYYY-MM-DD`; null uses the earliest clip's
  * @param {Array<{ path: string, creationTime: string|null, convert: boolean }>} deps.sources -
  *   `convert` marks a camera raw that must be converted instead of copied
  * @param {Function} deps.convert - `convert({ input, outputDir, onProgress })`
@@ -84,6 +104,7 @@ export async function runImport({
   onProgress,
   libraryRoot,
   name,
+  typedDate = null,
   sources,
   convert,
   repository,
@@ -103,7 +124,7 @@ export async function runImport({
     }),
   )
   files.sort((a, b) => a.recorded - b.recorded)
-  const date = formatDate(files[0].recorded)
+  const date = typedDate ?? formatDate(files[0].recorded)
   const bytesTotal = files.reduce((sum, file) => sum + file.size, 0)
 
   const folder = await createFolder(
