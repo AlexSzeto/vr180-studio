@@ -8,7 +8,9 @@ import { loadConfig } from './core/config.mjs'
 import { log } from './core/logger.mjs'
 import { migrateAll } from './core/migrator.mjs'
 import eventsRouter from './features/events/router.mjs'
+import fsRouter from './features/fs/router.mjs'
 import jobsRouter from './features/jobs/router.mjs'
+import { mediaProbe } from './features/media/probe.mjs'
 
 const app = express()
 
@@ -64,14 +66,26 @@ app.locals.config = config
 // here as they are added.
 app.use(eventsRouter)
 app.use(jobsRouter)
+app.use(fsRouter)
 
 // ---------------------------------------------------------------------------
 // Routes that remain in server.mjs (not yet migrated to a feature domain)
 // ---------------------------------------------------------------------------
 
+// ffprobe reads clip properties and ffmpeg renders; both must be on PATH.
+const [ffprobe, ffmpeg] = await Promise.all(
+  ['ffprobe', 'ffmpeg'].map((tool) => mediaProbe.hasTool(tool)),
+)
+if (!ffprobe || !ffmpeg)
+  log(
+    'server',
+    'warn',
+    'ffmpeg and ffprobe must be on PATH to import and render clips',
+  )
+
 // Health/readiness endpoint — used by the restart-server and debug-server skills.
 app.get('/status', (req, res) => {
-  res.json({ ok: true, uptime: process.uptime() })
+  res.json({ ok: true, uptime: process.uptime(), ffprobe, ffmpeg })
 })
 
 // ---------------------------------------------------------------------------

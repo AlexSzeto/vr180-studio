@@ -7,7 +7,7 @@ priority: 'high'
 assignee: null
 dueDate: null
 created: '2026-11-17T01:20:00.000Z'
-modified: '2026-12-24T02:25:14.409Z'
+modified: '2026-12-24T02:27:41.269Z'
 completedAt: null
 labels: ['story']
 attachments: []
@@ -33,7 +33,7 @@ The user browses the file system (a hard drive, an SD card, or a camera mounted 
 
 ### Phase 2 — File browser with VR180 checks
 
-- [ ] Complete initial implementation
+- [x] Complete initial implementation
   - Add a media-probe module `server/features/media/probe.mjs` that runs `ffprobe -v error -show_entries format=duration:format_tags=creation_time:stream=codec_type,codec_name,width,height,r_frame_rate:stream_side_data -of json <file>` through `execFile` from `server/core/child-process.mjs` (never `child_process` directly). It returns `{ durationSec, width, height, fps, codec, creationTime, vr180: { ok: true } | { ok: false, reason } }` and caches results in memory keyed by `path + size + mtimeMs`. Tests use a mocked `execFile` with the fixture outputs in Implementation Details and assert: a QooCam export → `vr180.ok === true`; a raw Q360 → reason `no stereo/spherical metadata`; a 360 file (equirectangular with zero bounds) → reason `360 video, not VR180`; a mono equirectangular file → reason `not side-by-side stereo`.
   - Report `ffprobe` availability on `GET /status` (`ffprobe: true | false`), checked once at startup.
   - Add a file-system domain `server/features/fs/` (`router.mjs`, `service.mjs`, tests). `GET /api/fs/list?path=<abs>`: with no `path`, it returns the available drive letters on Windows (`C:\` … `Z:\` that exist). With a path, it returns `{ path, parent, folders: [{ name, path }], files: [{ name, path, size, probe }] }` for `.mp4` and `.mov` files (case-insensitive), sorted by name, with `probe` from `probe.mjs`. A missing or unreadable path returns `400 { error }`. Hidden and system folders are skipped. Tests use a temporary directory tree.
